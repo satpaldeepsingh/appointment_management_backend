@@ -28,7 +28,7 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','email','password','is_admin']
+        fields=['id','email','password']
 
     def create(self, validated_data):
         return User.objects.create(
@@ -54,7 +54,7 @@ class Create_staff_serializer(serializers.ModelSerializer):
 class Create_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
-        fields=['id','name','address']
+        fields=['name','address']
 
     def create(self, validated_data):
         return Location.objects.create(
@@ -66,18 +66,6 @@ class Create_location_serializer(serializers.ModelSerializer):
 class Assign_location_to_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = Admin_locations
-        fields=['user_id','location_id']
-
-    def create(self, validated_data):
-        return Admin_locations.objects.create(
-            user_id = validated_data['user_id'],
-            location_id = validated_data['location_id'],
-        )
-
-""" Create Room """
-class Create_room_serializer(serializers.ModelSerializer):
-    class Meta:
-        model = Rooms
         fields=['user_id','location_id']
 
     def create(self, validated_data):

@@ -54,15 +54,15 @@ class Superadmin_login(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
 ################## Admin ##################
-""" Create Admin """
+""" Create Admin with location and assign location to admin """
 class Create_admin(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
         try:
-            fields = ['email','password']
+            fields = ['email','password','name','address']
             payload = request.data
-                       
+
             #checking is user is superadmin
             if not request.user.is_superadmin:
                 return bad_response("You don't have Permission to create new Admin user.")
@@ -70,15 +70,24 @@ class Create_admin(APIView):
             for key in fields:
                 if not key in payload or str(payload[key]).strip() == '':
                     return bad_response(key+" is required")
-            if is_obj_exists(User, {'email':payload['email']}):
-                return bad_response("Email already exists!")
-
+                if key == "email" and is_obj_exists(User, {'email':payload['email']}):
+                    return bad_response("Email already exists!")
+                if key == "name" and is_obj_exists(Location, {'name':payload['name']}):
+                    return bad_response("Location already exists!")
+            
             # creating admin 
             serializer = Create_admin_serializer(data=payload)
             if serializer.is_valid():
                 serializer.save()
                 data = serializer.data
-            del data['password']
+                del data['password']
+                data.update(role="admin")           
+                
+            # creating location
+            location_serializer = Create_location_serializer(data=payload)
+            if location_serializer.is_valid():
+                location_serializer.save()
+                data.update(location_serializer.data)
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -242,15 +251,12 @@ class Create_room(APIView):
                 if not key in payload or str(payload[key]).strip() == '':
                     return bad_response(key+" is required")
                 
-            if not is_obj_exists(Location, {'name':payload['location_id']}):
+            if not is_obj_exists(Location, {'id':payload['location_id']}):
                 return not_found_response("Location does not exists!")
 
             #creating room
-            serializer = Create_room_serializer(data=payload)
-            if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-            return success_response("success", data)
+            Rooms.objects.create(**payload)            
+            return success_response("success", payload)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
