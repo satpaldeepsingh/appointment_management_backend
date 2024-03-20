@@ -1,7 +1,7 @@
 from appointment_management.package import *
 from .helper import *
 
-data = None
+data = {}
 
 ################## SuperAdmin ##################
 """ Create SuperAdmin """
@@ -48,8 +48,8 @@ class Superadmin_login(APIView):
             if user is None:    
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
-            serializer = Superadmin_list_serializer(user)
-            return success_response("Login successfull", {'access_token':token, 'data':serializer.data})
+            data.update(access_token=token, role="superadmin")
+            return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -114,7 +114,8 @@ class Admin_login(APIView):
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
             serializer = Superadmin_list_serializer(user)
-            return success_response("Login successfull", {'access_token':token, 'data':serializer.data})
+            data.update(access_toke=token, role="admin")
+            return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -169,72 +170,72 @@ class Staff_login(APIView):
             if user is None:    
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
-            serializer = Superadmin_list_serializer(user)
-            return success_response("Login successfull", {'access_token':token, 'data':serializer.data})
+            data.update(access_token=token, role="staff")
+            return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Location ##################
-""" Create Location """
-class Create_location(APIView):
-    permission_classes = [IsAuthenticated
-                          ]
-    def post(self, request):
-        try:
-            fields = ['name','address']
-            payload = request.data
+# ################## Location ##################
+# """ Create Location """
+# class Create_location(APIView):
+#     permission_classes = [IsAuthenticated
+#                           ]
+#     def post(self, request):
+#         try:
+#             fields = ['name','address']
+#             payload = request.data
             
-            #checking is user is superadmin
-            if not request.user.is_superadmin:
-                return bad_response("You don't have Permission to create new location.")
+#             #checking is user is superadmin
+#             if not request.user.is_superadmin:
+#                 return bad_response("You don't have Permission to create new location.")
             
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-            if is_obj_exists(Location, {'name':payload['name']}):
-                return bad_response("Location already exists!")
+#             for key in fields:
+#                 if not key in payload or str(payload[key]).strip() == '':
+#                     return bad_response(key+" is required")
+#             if is_obj_exists(Location, {'name':payload['name']}):
+#                 return bad_response("Location already exists!")
 
-            # creating location
-            serializer = Create_location_serializer(data=payload)
-            if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+#             # creating location
+#             serializer = Create_location_serializer(data=payload)
+#             if serializer.is_valid():
+#                 serializer.save()
+#                 data = serializer.data
+#             return success_response("success", data)
+#         except Exception as e:
+#             exc_type, exc_obj, exc_tb = sys.exc_info()
+#             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-""" Assign Location To Admin """
-class Assign_location_to_admin(APIView):
-    permission_classes = [IsAuthenticated
-                          ]
-    def post(self, request):
-        try:
-            fields = ['user_id','location_id']
-            payload = request.data
+# """ Assign Location To Admin """
+# class Assign_location_to_admin(APIView):
+#     permission_classes = [IsAuthenticated
+#                           ]
+#     def post(self, request):
+#         try:
+#             fields = ['user_id','location_id']
+#             payload = request.data
             
-            #checking is user is superadmin
-            if not request.user.is_superadmin:
-                return bad_response("You don't have Permission to assign location to admin.")
+#             #checking is user is superadmin
+#             if not request.user.is_superadmin:
+#                 return bad_response("You don't have Permission to assign location to admin.")
             
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-                #user id and location id validation
-                if key == "user_id" and not is_obj_exists(User, {'id':payload[key]}):
-                    return not_found_response("User does not exists!")
-                elif key == "user_id" and not is_obj_exists(User, {'id':payload[key], 'is_admin':True}):
-                    return bad_response("You can assign location to admin user only.")
-                elif key == "location_id" and not is_obj_exists(Location, {'id':payload[key]}):
-                    return not_found_response("Location does not exists!")
+#             for key in fields:
+#                 if not key in payload or str(payload[key]).strip() == '':
+#                     return bad_response(key+" is required")
+#                 #user id and location id validation
+#                 if key == "user_id" and not is_obj_exists(User, {'id':payload[key]}):
+#                     return not_found_response("User does not exists!")
+#                 elif key == "user_id" and not is_obj_exists(User, {'id':payload[key], 'is_admin':True}):
+#                     return bad_response("You can assign location to admin user only.")
+#                 elif key == "location_id" and not is_obj_exists(Location, {'id':payload[key]}):
+#                     return not_found_response("Location does not exists!")
             
-            #create object in DB
-            create_model_obj(Admin_locations, {'user_id':payload['user_id'], 'location_id':payload['location_id']})
-            return success_response("success", payload)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+#             #create object in DB
+#             create_model_obj(Admin_locations, {'user_id':payload['user_id'], 'location_id':payload['location_id']})
+#             return success_response("success", payload)
+#         except Exception as e:
+#             exc_type, exc_obj, exc_tb = sys.exc_info()
+#             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
 ################## Rooms ##################
 """ Create Room """
