@@ -23,7 +23,8 @@ class Create_superadmin(APIView):
             if serializer.is_valid():
                 serializer.save()
                 data = serializer.data
-            del data['password']
+                del data['password']
+                data.update(role="superadmin")
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -143,7 +144,8 @@ class Create_staff(APIView):
             if serializer.is_valid():
                 serializer.save()
                 data = serializer.data
-            del data['password']
+                del data['password']
+                data.update(role="staff")
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
