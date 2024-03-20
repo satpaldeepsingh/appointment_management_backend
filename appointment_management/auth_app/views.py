@@ -84,10 +84,11 @@ class Create_admin(APIView):
                 data.update(role="admin")           
                 
             # creating location
-            location_serializer = Create_location_serializer(data=payload)
-            if location_serializer.is_valid():
-                location_serializer.save()
-                data.update(location_serializer.data)
+            location_obj = create_model_obj(Location, {'name':payload['name'], 'address':payload['address']})
+            data.update(location_id = location_obj.id, name=payload['name'], address=payload['address'])
+            
+            # assign location to admin
+            create_model_obj(Admin_locations, {'user_id':data['id'], 'location_id':data['location_id']})
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
