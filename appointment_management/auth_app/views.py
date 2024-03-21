@@ -135,6 +135,8 @@ class Send_reset_password_link_view(APIView):
                 encoded_id = encode_(obj.id)
                 link = settings.BASE_URL+"/reset-password/"+str(encoded_id)
                 response = send_reset_password_link(obj.username, email, link)    
+                print(encoded_id)
+                update_model_obj(User, {'email':email}, {'updated_at':current_datetime()})
                 if response['status'] == 400:
                     return bad_response(response['message'])
             return success_response("success")
@@ -168,7 +170,7 @@ class Reset_password_view(APIView):
             #set password
             obj.set_password(password)
             obj.save()            
-            return success_response("success")
+            return success_response("Password updated succesfully!")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
