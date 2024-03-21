@@ -11,6 +11,18 @@ import sys
 from appointment_management.response import *
 from appointment_management.helper import *
 from datetime import timedelta
+from django.shortcuts import get_object_or_404
+from auth_app.models import *
+
+""" Create or get role """
+def get_role(role):
+    role = str(role).lower()
+    if Role.objects.filter(name=role).exists():
+       obj = Role.objects.filter(name=role).values('id')[0]
+       return obj['id']
+    else:
+        obj = Role.objects.create(name=role)
+        return obj.id
 
 """ generate token """
 def get_tokens_for_user(user):

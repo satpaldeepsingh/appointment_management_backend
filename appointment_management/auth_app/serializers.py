@@ -4,17 +4,16 @@ from django.contrib.auth.hashers import make_password
 
 ################ Superadmin ################
 """ Create superadmin """
-class Create_superadmin_serializer(serializers.ModelSerializer):
+class Create_user_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','email','password']
+        fields=['id','username','email','role']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
             username = validated_data['username'],
-            is_superadmin = True,
-            password = make_password(validated_data['password'])
+            role = validated_data['role'],
         )
 
 class Superadmin_list_serializer(serializers.ModelSerializer):
@@ -41,13 +40,13 @@ class Create_admin_serializer(serializers.ModelSerializer):
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','email']
+        fields=['id','username','email','role']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
             username = validated_data['username'],
-            is_staff = True,
+            role = validated_data['role'],
         )
 
 ################ Location ################
