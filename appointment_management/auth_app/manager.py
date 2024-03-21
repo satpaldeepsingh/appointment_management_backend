@@ -1,5 +1,6 @@
 from django.contrib.auth.base_user import BaseUserManager
 from django.utils.translation import gettext_lazy as _
+# from auth_app.helper import get_role
 
 class CustomUserManager(BaseUserManager):
     def create_user(self, email, password, **extra_fields):
@@ -11,7 +12,9 @@ class CustomUserManager(BaseUserManager):
         user.save()
         return user
 
-    def create_superuser(self, email, password, **extra_fields):
-        extra_fields.setdefault('is_active', True)
-        extra_fields.setdefault('is_superuser', True)
-        return self.create_user(email, password, **extra_fields)
+    # def create_superuser(self, email, password, **extra_fields):
+    #     role = get_role("superadmin")
+    #     extra_fields.setdefault('is_active', True)
+    #     extra_fields.setdefault('is_superuser', True)
+    #     extra_fields.setdefault('role', role)
+    #     return self.create_user(email, password, **extra_fields)

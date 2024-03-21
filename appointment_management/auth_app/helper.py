@@ -12,18 +12,23 @@ from appointment_management.response import *
 from appointment_management.helper import *
 from datetime import timedelta
 from django.shortcuts import get_object_or_404
-from auth_app.models import *
+from .models import *
 
 """ Create or get role """
 def get_role(role):
-    role = str(role).lower()
-    if Role.objects.filter(name=role).exists():
-       obj = Role.objects.filter(name=role).values('id')[0]
-       return obj['id']
-    else:
-        obj = Role.objects.create(name=role)
-        return obj.id
+    try:
+        if Roles.objects.filter(name=role).exists():
+            obj = Roles.objects.filter(name=role).values('id')[0]
+            return obj['id']
+        else:
+            obj = Roles.objects.create(name=role)
+            return obj.id
+    except Exception as e:
+        exc_type, exc_obj, exc_tb = sys.exc_info()
+        print(str(e)+" in line "+str(exc_tb.tb_lineno))
+        return error_message(str(e)+" in line "+str(exc_tb.tb_lineno))
 
+    
 """ generate token """
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
@@ -50,7 +55,11 @@ def decode_(value):
 def is_token_expired(created_time):
     expire_time = created_time+settings.RESET_PASSWORD_TOKEN_EXPIRED
     return expire_time < current_datetime()
-    
+
+def image_path(image):
+    path = settings.BASE_URL+image
+    return path
+
 """ sending email with credentials """
 def send_email(html_content, msg):
     try:

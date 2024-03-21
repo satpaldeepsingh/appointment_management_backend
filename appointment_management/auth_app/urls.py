@@ -2,6 +2,7 @@ from django.urls import path, include
 from .views import *
 
 urlpatterns = [
+    path('create-superadmin/', Create_superadmin.as_view()),
     path('login/', Login_view.as_view()),
 
     path('create-admin/', Create_admin.as_view()),
