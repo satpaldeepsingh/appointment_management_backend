@@ -11,9 +11,11 @@ urlpatterns = [
     path('create-staff/', Create_staff.as_view()),
     path('staff-login/', Staff_login.as_view()),
 
-    # path('create-location/', Create_location.as_view()),
-    # path('location-to-admin/', Assign_location_to_admin.as_view()),
+    path('create-location/', Create_location.as_view()),
 
-    path('create-room/', Create_room.as_view()),
+    path('create-room/', Create_room_view.as_view()),
+
+    path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
+    path('reset-password/', Reset_password_view.as_view()),
 ]
 

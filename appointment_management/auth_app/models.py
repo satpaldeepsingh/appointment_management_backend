@@ -13,7 +13,7 @@ class CommonFields(models.Model):
         abstract = True
 
 class User(AbstractBaseUser,PermissionsMixin,CommonFields):
-    name = models.CharField(max_length=255, null=True, blank=True)
+    username = models.CharField(max_length=255, null=True, blank=True)
     email = models.EmailField(verbose_name='Email', max_length=255, unique=True)
     password = models.CharField(max_length=255, null=True, blank=True)
     is_superadmin = models.BooleanField(default=False, null=True, blank=True)

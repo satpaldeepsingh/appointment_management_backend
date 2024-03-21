@@ -7,11 +7,12 @@ from django.contrib.auth.hashers import make_password
 class Create_superadmin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','name','email','password','is_superadmin']
+        fields=['id','username','email','password']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
+            username = validated_data['username'],
             is_superadmin = True,
             password = make_password(validated_data['password'])
         )
@@ -19,57 +20,45 @@ class Create_superadmin_serializer(serializers.ModelSerializer):
 class Superadmin_list_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','name','email','is_superadmin']
+        fields=['id','username','email','is_superadmin']
 
-    
-
-
+################ Admin ################
 """ Create admin """
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','email','password']
+        fields=['id','username','email']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
+            username = validated_data['username'],
             is_admin = True,
-            password = make_password(validated_data['password'])
         )
 
+################ Staff ################
 """ Create Staff """
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','email','password','is_staff']
+        fields=['id','username','email']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
+            username = validated_data['username'],
             is_staff = True,
-            password = make_password(validated_data['password'])
         )
 
+################ Location ################
 """ Create Location """
 class Create_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
-        fields=['name','address']
+        fields=['id','name','address']
 
     def create(self, validated_data):
         return Location.objects.create(
             name = validated_data['name'],
             address = validated_data['address'],
-        )
-
-""" Assign Location To Admin """
-class Assign_location_to_admin_serializer(serializers.ModelSerializer):
-    class Meta:
-        model = Admin_locations
-        fields=['user_id','location_id']
-
-    def create(self, validated_data):
-        return Admin_locations.objects.create(
-            user_id = validated_data['user_id'],
-            location_id = validated_data['location_id'],
         )
