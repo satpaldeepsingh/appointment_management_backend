@@ -10,6 +10,7 @@ urlpatterns = [
 
     path('create-location/', Create_location.as_view()),
 
+    path('room-type/', Room_type_view.as_view()),
     path('create-room/', Create_room_view.as_view()),
 
     path('send-reset-password-link/', Send_reset_password_link_view.as_view()),

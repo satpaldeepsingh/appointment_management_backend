@@ -28,12 +28,14 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','email','role']
+        fields=['id','username','name','email','mobile','role']
 
     def create(self, validated_data):
         return User.objects.create(
-            email = validated_data['email'],
             username = validated_data['username'],
+            name = validated_data['name'],
+            email = validated_data['email'],
+            mobile = validated_data['mobile'],
             role = validated_data['role'],
         )
 
@@ -42,10 +44,12 @@ class Create_admin_serializer(serializers.ModelSerializer):
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','email','role']
+        fields=['id','username','name','mobile','email','role']
 
     def create(self, validated_data):
         return User.objects.create(
+            name = validated_data['name'],
+            mobile = validated_data['mobile'],
             email = validated_data['email'],
             username = validated_data['username'],
             role = validated_data['role'],
@@ -56,12 +60,11 @@ class Create_staff_serializer(serializers.ModelSerializer):
 class Create_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
-        fields=['id','name','address','image','logo']
+        fields=['id','name','address','logo']
 
     def create(self, validated_data):
         return Location.objects.create(
             name = validated_data['name'],
             address = validated_data['address'],
             logo = validated_data.get('logo', None),
-            image = validated_data.get('image', None),
         )
