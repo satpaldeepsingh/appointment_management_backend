@@ -16,3 +16,4 @@ class Admin_LocationsModelAdmin(admin.ModelAdmin):
 @admin.register(Rooms)
 class RoomsModelAdmin(admin.ModelAdmin):
     list_display = ('id','type','location','name','description')
+

@@ -95,3 +95,8 @@ class Update_user_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id','username','name','email','mobile']
+
+class Update_location_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = Location
+        fields = ['id','name','address','logo']

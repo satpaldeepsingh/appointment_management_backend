@@ -259,6 +259,24 @@ class Location_list_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
+""" Room Types list """
+class Room_type_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        data = []
+        try:
+            if request.user.role.name != "admin":
+                return bad_response("You don't have permission to view rooms list.")       
+
+            data = Room_type.objects.all().values()
+
+
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
 """ Rooms list """
 class Rooms_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -378,7 +396,7 @@ class Update_user_view(APIView):
             if is_obj_exists(User, {'id':id, 'is_active':False}):
                 return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")    
 
-            obj = User.objects.get(id=request.user.id)        
+            obj = User.objects.get(id=id)        
             serializer =  Update_user_serializer(obj, data=request.data, partial=True)
             if serializer.is_valid():
                 serializer.save()
@@ -389,6 +407,34 @@ class Update_user_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+""" Update Location """
+class Update_location_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            if not is_obj_exists(Location, {'id':id}):
+                return not_found_response("Location does not exists!")
+            
+            #checking is user is superadmin
+            if request.user.role.name != "superadmin":
+                return bad_response("You don't have Permission to create new location.")
+            
+            obj = Location.objects.get(id=id)        
+            serializer = Update_location_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                data = serializer.data
+                data['logo'] = image_path(serializer.data['logo'])
+                return success_response("success", data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+################## Disable and Enable User ##################
 """ Disable User """
 class Disable_user_view(APIView):
 
@@ -411,6 +457,17 @@ class Enable_user_view(APIView):
                 return not_found_response("User does not exists!")
             User.objects.filter(id=id).update(is_active=True)
             return success_response("User enabled successfully.")               
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+################## Patient ##################
+""" Patient Checkin """
+class Patient_checkin_view(APIView):
+
+    def post(self, request):
+        try:
+            return success_response("success")               
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
