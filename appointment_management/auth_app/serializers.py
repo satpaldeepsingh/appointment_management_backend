@@ -100,3 +100,13 @@ class Update_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
         fields = ['id','name','address','logo']
+
+class Update_room_type_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = Room_type
+        fields = ['id','name']
+
+class Update_room_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = Rooms
+        fields = ['id','name','description']

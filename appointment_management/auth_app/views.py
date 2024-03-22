@@ -268,10 +268,7 @@ class Room_type_list_view(APIView):
         try:
             if request.user.role.name != "admin":
                 return bad_response("You don't have permission to view rooms list.")       
-
             data = Room_type.objects.all().values()
-
-
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -433,7 +430,58 @@ class Update_location_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+""" Update Room Type """
+class Update_room_type_view(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def patch(self, request, id):
+        try:
+            name = request.data.get('name')
+
+            if not is_obj_exists(Room_type, {'id':id}):
+                return not_found_response("Room type does not exists!")
+            
+            #checking is user is superadmin
+            if request.user.role.name != "superadmin" and request.user.role.name != "admin":
+                return bad_response("You don't have Permission to create new location.")
+            
+            if is_obj_exists(Room_type, {'name':name}):
+                return bad_response("Room type already exists!")
+            obj = Room_type.objects.get(id=id)        
+            serializer = Update_room_type_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()                
+                return success_response("success", serializer.data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+""" Update Room """
+class Update_room_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            if not is_obj_exists(Rooms, {'id':id}):
+                return not_found_response("Room does not exists!")
+            
+            #checking is user is superadmin
+            if request.user.role.name != "superadmin" and request.user.role.name != "admin":
+                return bad_response("You don't have Permission to create new location.")
+                       
+            obj = Rooms.objects.get(id=id)        
+            serializer = Update_room_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()                
+                return success_response("success", serializer.data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
 ################## Disable and Enable User ##################
 """ Disable User """
 class Disable_user_view(APIView):
