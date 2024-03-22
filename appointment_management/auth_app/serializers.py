@@ -94,4 +94,4 @@ class Staff_list_serializer(serializers.ModelSerializer):
 class Update_user_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id','name','email','mobile','created_at']
+        fields = ['id','username','name','email','mobile']

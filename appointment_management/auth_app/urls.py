@@ -20,7 +20,10 @@ urlpatterns = [
 
     path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
     path('reset-password/', Reset_password_view.as_view()),
-
+    
+    path('update-user/<int:id>', Update_user_view.as_view()),
+    path('disable-user/<int:id>', Disable_user_view.as_view()),
+    path('enable-user/<int:id>', Enable_user_view.as_view()),
 
 ]
 

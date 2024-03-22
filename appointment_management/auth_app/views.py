@@ -370,20 +370,47 @@ class Reset_password_view(APIView):
 ################## Update ##################
 """ Update User """
 class Update_user_view(APIView):
-    permission_classes = [IsAuthenticated]
 
-    def patch(self, request):
+    def patch(self, request, id):
         try:
-            if not is_obj_exists(User, {'id':request.user.id}):
+            if not is_obj_exists(User, {'id':id}):
                 return not_found_response("User does not exists!")
-            if is_obj_exists(User, {'id':request.user.id, 'is_active':False}):
+            if is_obj_exists(User, {'id':id, 'is_active':False}):
                 return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")    
 
             obj = User.objects.get(id=request.user.id)        
-            # serializer = 
-            return success_response("success")
-        
+            serializer =  Update_user_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return success_response("success", serializer.data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+""" Disable User """
+class Disable_user_view(APIView):
+
+    def post(self, request, id):
+        try:
+            if not is_obj_exists(User, {'id':id}):
+                return not_found_response("User does not exists!")
+            User.objects.filter(id=id).update(is_active=False)
+            return success_response("User disabled successfully.")               
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+""" Enable User """
+class Enable_user_view(APIView):
+
+    def post(self, request, id):
+        try:
+            if not is_obj_exists(User, {'id':id}):
+                return not_found_response("User does not exists!")
+            User.objects.filter(id=id).update(is_active=True)
+            return success_response("User enabled successfully.")               
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
