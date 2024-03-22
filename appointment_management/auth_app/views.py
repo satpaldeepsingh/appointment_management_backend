@@ -3,14 +3,14 @@ from .helper import *
 
 data = {}
 
-################## SuperAdmin ##################
+################## Create ##################
 """ Create SuperAdmin """
 class Create_superadmin(APIView):
 
     def post(self, request):
         try:       
             data = {}
-            fields = ['name','email','password']
+            fields = ['email','password']
             payload = request.data
             
             for key in fields:
@@ -21,11 +21,11 @@ class Create_superadmin(APIView):
 
             if 'multipart/form-data' in request.content_type:
                 setattr(payload, '_mutable', True)
+
             payload['role'] = get_role("superadmin")
             payload['username'] = create_username(payload['email'])
 
             data = Roles.objects.filter(name="superadmin")
-            print(data)
             # creating superadmin in DB
             serializer = Create_superadmin_serializer(data=payload)
             if serializer.is_valid():
@@ -38,34 +38,41 @@ class Create_superadmin(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
            
-""" Login for all roles """
-class Login_view(APIView):
-    
+""" Create Admin's Staff """
+class Create_staff(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         try:
-            fields = ['email','password']
+            fields = ['name','email','mobile']
             payload = request.data
             
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-            if not is_obj_exists(User, {'email':payload['email']}):
-                return not_found_response("User does not exists!")
+            for k in fields:
+                if not k in payload or str(payload[k]).strip() == '':
+                    return bad_response(k+" is required")            
+            if is_obj_exists(User, {'email':payload['email']}):
+                return bad_response("Email already exists!")
 
-            obj = get_object_or_404(User, email=payload['email'])
-            if not obj.password:
-                return bad_response("Password is not valid.")
-            user = authenticate(email=payload['email'], password=payload['password'])
-            if user is None:    
-                return bad_response("Password is not valid.")
-            token = get_tokens_for_user(user)
-            data.update(access_token=token, role=str(obj.role))
-            return success_response("Login successfull", data)
+            #checking is user is admin
+            if request.user.role.name != "admin":
+                return bad_response("You don't have Permission to create new staff user.")
+
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
+            payload['role'] = get_role("staff")
+            payload['username'] = create_username(payload['email'])
+
+            # creating staff 
+            serializer = Create_staff_serializer(data=payload)
+            if serializer.is_valid():
+                serializer.save()
+                data = serializer.data
+            data.update(role="staff")
+            return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-################## Admin ##################
+           
 """ Create Admin with location and assign location to admin """
 class Create_admin(APIView):
     permission_classes = [IsAuthenticated]
@@ -106,6 +113,104 @@ class Create_admin(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
+""" Create Location """
+class Create_location(APIView):
+    permission_classes = [IsAuthenticated
+                          ]
+    def post(self, request):
+        try:
+            fields = ['name','address','logo']
+            payload = request.data
+            
+            #checking is user is superadmin
+            if request.user.role.name != "superadmin":
+                return bad_response("You don't have Permission to create new location.")
+            
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key+" is required")
+            if is_obj_exists(Location, {'name':payload['name']}):
+                return bad_response("Location already exists!")
+
+            # creating location
+            serializer = Create_location_serializer(data=payload)
+            if serializer.is_valid():
+                serializer.save()
+                data = serializer.data
+                data['logo'] = image_path(data['logo'])
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+             
+""" Create Room """
+class Create_room_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            fields = ['type_id','name']
+            payload = request.data
+
+            #checking is user is superadmin
+            if request.user.role.name != "admin":
+                return bad_response("You don't have Permission to create new room.")
+            
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key+" is required")
+                
+            if not is_obj_exists(Room_type, {'id':payload['type_id']}):
+                return bad_response("Room type does not exists!")
+            
+            #get location id of admin 
+            if not is_obj_exists(Admin_locations, {'user_id':request.user.id}):
+                return bad_response("location id is required")
+            location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')[0]
+
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
+            payload['location_id'] = location['location_id']
+
+            if not is_obj_exists(Location, {'id':payload['location_id']}):
+                return not_found_response("Location does not exists!")
+            if is_obj_exists(Rooms, {'name':payload['name'], 'location_id':payload['location_id'], 'type_id':payload['type_id']}):
+                return bad_response("Room already exists!")
+            
+            #creating room              
+            obj = Rooms.objects.create(**payload)  
+            payload = {"id": 1, **payload}
+            return success_response("success", payload)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+""" Create Room Type """
+class Room_type_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            name = request.data.get('name')
+            if not name or str(name).strip() == '':
+                return bad_response("Please enter name")
+            
+            #checking is user is superadmin
+            if request.user.role.name != "admin":
+                return bad_response("You don't have Permission to create new room.")
+
+            if is_obj_exists(Room_type, {'name':name}):
+                return bad_response("Room type already exists!")
+            
+            #creating room type             
+            obj = Room_type.objects.create(name=name)  
+            data = {"id": 1, "name":name}
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+################## Get List ##################
 """ Admin list """
 class Admin_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -124,6 +229,87 @@ class Admin_list_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
+""" Staff list """
+class Staff_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        data = []
+        try:
+            if request.user.role.name != "admin" and request.user.role.name != "superadmin":
+                return bad_response("You don't have permission to view rooms list.")       
+            staff = User.objects.filter(role_id__name="staff")
+            serializer = Staff_list_serializer(staff, many=True)
+            return success_response("success", serializer.data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+""" Location list """
+class Location_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        try:
+            data = Location.objects.all().values('id','name','address','logo')
+            for x in data:
+                x['logo'] = image_path(x['logo'])
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+""" Rooms list """
+class Rooms_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        data = []
+        try:
+            if request.user.role.name != "admin":
+                return bad_response("You don't have permission to view rooms list.")       
+
+            #get assigned location id of admin
+            location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')
+
+            if location:
+                rooms = Rooms.objects.filter(location_id = location[0]['location_id'])
+                serializer = Rooms_list_serializer(rooms, many=True)
+                data = serializer.data
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+################## Login ##################
+""" Login for all roles """
+class Login_view(APIView):
+    
+    def post(self, request):
+        try:
+            fields = ['email','password']
+            payload = request.data
+            
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key+" is required")
+            if not is_obj_exists(User, {'email':payload['email']}):
+                return not_found_response("User does not exists!")
+
+            obj = get_object_or_404(User, email=payload['email'])
+            if not obj.password:
+                return bad_response("Password is not valid.")
+            user = authenticate(email=payload['email'], password=payload['password'])
+            if user is None:    
+                return bad_response("Password is not valid.")
+            token = get_tokens_for_user(user)
+            data.update(access_token=token, role=str(obj.role))
+            return success_response("Login successfull", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+################## Reset Password ##################
 """ Send link to with username to set password """
 class Send_reset_password_link_view(APIView):
 
@@ -181,221 +367,22 @@ class Reset_password_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Staff ##################
-""" Create Admin's Staff """
-class Create_staff(APIView):
+################## Update ##################
+""" Update User """
+class Update_user_view(APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request):
+    def patch(self, request):
         try:
-            fields = ['name','email','mobile']
-            payload = request.data
-            
-            for k in fields:
-                if not k in payload or str(payload[k]).strip() == '':
-                    return bad_response(k+" is required")            
-            if is_obj_exists(User, {'email':payload['email']}):
-                return bad_response("Email already exists!")
+            if not is_obj_exists(User, {'id':request.user.id}):
+                return not_found_response("User does not exists!")
+            if is_obj_exists(User, {'id':request.user.id, 'is_active':False}):
+                return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")    
 
-            #checking is user is admin
-            if request.user.role.name != "admin":
-                return bad_response("You don't have Permission to create new staff user.")
-
-            if 'multipart/form-data' in request.content_type:
-                setattr(payload, '_mutable', True)
-            payload['role'] = get_role("staff")
-            payload['username'] = create_username(payload['email'])
-
-            # creating staff 
-            serializer = Create_staff_serializer(data=payload)
-            if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-            data.update(role="staff")
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-           
-""" Staff list """
-class Staff_list_view(APIView):
-    permission_classes = [IsAuthenticated]
-    
-    def get(self, request):
-        data = []
-        try:
-            if request.user.role.name != "admin" and request.user.role.name != "superadmin":
-                return bad_response("You don't have permission to view rooms list.")       
-            staff = User.objects.filter(role_id__name="staff")
-            serializer = Staff_list_serializer(staff, many=True)
-            return success_response("success", serializer.data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
-
-################### Location ##################
-""" Create Location """
-class Create_location(APIView):
-    permission_classes = [IsAuthenticated
-                          ]
-    def post(self, request):
-        try:
-            fields = ['name','address','logo']
-            payload = request.data
-            
-            #checking is user is superadmin
-            if request.user.role.name != "superadmin":
-                return bad_response("You don't have Permission to create new location.")
-            
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-            if is_obj_exists(Location, {'name':payload['name']}):
-                return bad_response("Location already exists!")
-
-            # creating location
-            serializer = Create_location_serializer(data=payload)
-            if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-                data['logo'] = image_path(data['logo'])
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-             
-""" Location list """
-class Location_list_view(APIView):
-    permission_classes = [IsAuthenticated]
-    
-    def get(self, request):
-        try:
-            data = Location.objects.all().values('id','name','logo')
-            for x in data:
-                x['logo'] = image_path(x['logo'])
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
-################## Rooms ##################
-""" Create Room Type """
-class Room_type_view(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        try:
-            name = request.data.get('name')
-            if not name or str(name).strip() == '':
-                return bad_response("Please enter name")
-            
-            #checking is user is superadmin
-            if request.user.role.name != "admin":
-                return bad_response("You don't have Permission to create new room.")
-
-            if is_obj_exists(Room_type, {'name':name}):
-                return bad_response("Room type already exists!")
-            
-            #creating room type             
-            obj = Room_type.objects.create(name=name)  
-            data = {"id": 1, "name":name}
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            obj = User.objects.get(id=request.user.id)        
+            # serializer = 
+            return success_response("success")
         
-""" Create Room """
-class Create_room_view(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        try:
-            fields = ['type_id','name']
-            payload = request.data
-
-            #checking is user is superadmin
-            if request.user.role.name != "admin":
-                return bad_response("You don't have Permission to create new room.")
-            
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-                
-            if not is_obj_exists(Room_type, {'id':payload['type_id']}):
-                return bad_response("Room type does not exists!")
-            
-            #get location id of admin 
-            if not is_obj_exists(Admin_locations, {'user_id':request.user.id}):
-                return bad_response("location id is required")
-            location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')[0]
-
-            if 'multipart/form-data' in request.content_type:
-                setattr(payload, '_mutable', True)
-            payload['location_id'] = location['location_id']
-
-            if not is_obj_exists(Location, {'id':payload['location_id']}):
-                return not_found_response("Location does not exists!")
-            if is_obj_exists(Rooms, {'name':payload['name'], 'location_id':payload['location_id'], 'type_id':payload['type_id']}):
-                return bad_response("Room already exists!")
-            
-            #creating room              
-            obj = Rooms.objects.create(**payload)  
-            payload = {"id": 1, **payload}
-            return success_response("success", payload)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-""" Rooms list """
-class Rooms_list_view(APIView):
-    permission_classes = [IsAuthenticated]
-    
-    def get(self, request):
-        data = []
-        try:
-            if request.user.role.name != "admin":
-                return bad_response("You don't have permission to view rooms list.")       
-
-            #get assigned location id of admin
-            location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')
-
-            if location:
-                rooms = Rooms.objects.filter(location_id = location[0]['location_id'])
-                serializer = Rooms_list_serializer(rooms, many=True)
-                data = serializer.data
-            return success_response("success", data)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
-
-""" Patients checkin """
-class Patients_checkin_view(APIView):
-    # permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        try:
-            fields = ['email','room_id','reason']
-            payload = request.data
-
-            #checking is user is superadmin
-            if request.user.role.name != "admin":
-                return bad_response("You don't have Permission to create new room.")
-            
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-                
-            if not is_obj_exists(Location, {'id':payload['location_id']}):
-                return not_found_response("Location does not exists!")
-            if is_obj_exists(Rooms, {'name':payload['name']}):
-                return bad_response("Room already exists!")
-            
-            #creating room              
-            obj = Rooms.objects.create(**payload)  
-            payload = {"id": 1, **payload}
-            return success_response("success", payload)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

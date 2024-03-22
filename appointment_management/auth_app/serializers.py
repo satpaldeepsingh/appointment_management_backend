@@ -4,20 +4,19 @@ from django.contrib.auth.hashers import make_password
 from django.conf import settings
 
 ################ Superadmin ################
-""" Create superadmin """
 class Create_superadmin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','email','password','role']
+        fields=['id','name','username','email','password','role']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
             username = validated_data['username'],
             role = validated_data['role'],
+            name = validated_data.get('name', None),
             password = make_password(validated_data['password'])
         )
-
 
 class Superadmin_list_serializer(serializers.ModelSerializer):
     class Meta:
@@ -25,7 +24,6 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
         fields=['id','username','email','is_superadmin']
 
 ################ Admin ################
-""" Create admin """
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -39,14 +37,14 @@ class Create_admin_serializer(serializers.ModelSerializer):
             mobile = validated_data['mobile'],
             role = validated_data['role'],
         )
-""" Admins list """
+
 class Admin_list_serializer(serializers.ModelSerializer):
+    type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = User
         fields = ['id','name','username','email','mobile','is_active','created_at']
 
 ################ Staff ################
-""" Create Staff """
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -62,7 +60,6 @@ class Create_staff_serializer(serializers.ModelSerializer):
         )
 
 ################ Location ################
-""" Create Location """
 class Create_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
@@ -75,20 +72,26 @@ class Create_location_serializer(serializers.ModelSerializer):
             logo = validated_data['address'],
         )
 
-""" Admins list """
 class Location_list_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
         fields = ['id','name','created_at']
 
-""" Rooms list """
+################ Rooms ################
 class Rooms_list_serializer(serializers.ModelSerializer):
     type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = Rooms
         fields = ['id', 'name','type_name','created_at']
 
+################ Staff ################
 class Staff_list_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id','name','email','mobile','created_at']
+
+################ Update ################
+class Update_user_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id','name','email','mobile','created_at']
