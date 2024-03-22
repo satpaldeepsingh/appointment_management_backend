@@ -13,6 +13,8 @@ from appointment_management.helper import *
 from datetime import timedelta
 from django.shortcuts import get_object_or_404
 from .models import *
+from django.db.models import F, Value
+from django.db.models.functions import Concat
 
 """ Create or get role """
 def get_role(role):
@@ -57,8 +59,12 @@ def is_token_expired(created_time):
     return expire_time < current_datetime()
 
 def image_path(image):
-    path = settings.BASE_URL+image
-    return path
+    if image:
+        return settings.BASE_URL+str(image)
+    return None
+
+def image_concat(value):
+    return Concat(Value(settings.BASE_URL), value)
 
 """ sending email with credentials """
 def send_email(html_content, msg):

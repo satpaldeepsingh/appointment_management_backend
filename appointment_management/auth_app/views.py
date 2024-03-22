@@ -108,16 +108,18 @@ class Create_admin(APIView):
             
 """ Admin list """
 class Admin_list_view(APIView):
-
+    permission_classes = [IsAuthenticated]
+    
     def get(self, request):
         try:
             role_id = get_role("admin")
             objects = User.objects.filter(role_id=role_id)
             serializer = Admin_list_serializer(objects, many=True)
-            for x in serializer.data:
-                location_data = Admin_locations.objects.filter(user_id=x['id'])
-                print(location_data)
-            return success_response("success", serializer.data)
+            data = serializer.data
+            for x in data:
+                location_data = Admin_locations.objects.get(user_id=x['id'])
+                x.update(location=location_data.location.name,  logo=image_path(location_data.location.logo))
+            return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -215,7 +217,24 @@ class Create_staff(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
            
-# ################## Location ##################
+""" Staff list """
+class Staff_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        data = []
+        try:
+            if request.user.role.name != "admin" and request.user.role.name != "superadmin":
+                return bad_response("You don't have permission to view rooms list.")       
+            staff = User.objects.filter(role_id__name="staff")
+            serializer = Staff_list_serializer(staff, many=True)
+            return success_response("success", serializer.data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+
+################### Location ##################
 """ Create Location """
 class Create_location(APIView):
     permission_classes = [IsAuthenticated
@@ -246,6 +265,20 @@ class Create_location(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
              
+""" Location list """
+class Location_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        try:
+            data = Location.objects.all().values('id','name','logo')
+            for x in data:
+                x['logo'] = image_path(x['logo'])
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
 ################## Rooms ##################
 """ Create Room Type """
 class Room_type_view(APIView):
@@ -278,7 +311,7 @@ class Create_room_view(APIView):
 
     def post(self, request):
         try:
-            fields = ['type_id','name','description']
+            fields = ['type_id','name']
             payload = request.data
 
             #checking is user is superadmin
@@ -314,6 +347,29 @@ class Create_room_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+""" Rooms list """
+class Rooms_list_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        data = []
+        try:
+            if request.user.role.name != "admin":
+                return bad_response("You don't have permission to view rooms list.")       
+
+            #get assigned location id of admin
+            location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')
+
+            if location:
+                rooms = Rooms.objects.filter(location_id = location[0]['location_id'])
+                serializer = Rooms_list_serializer(rooms, many=True)
+                data = serializer.data
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+
 """ Patients checkin """
 class Patients_checkin_view(APIView):
     # permission_classes = [IsAuthenticated]

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import *
 from django.contrib.auth.hashers import make_password
+from django.conf import settings
 
 ################ Superadmin ################
 """ Create superadmin """
@@ -71,5 +72,23 @@ class Create_location_serializer(serializers.ModelSerializer):
         return Location.objects.create(
             name = validated_data['name'],
             address = validated_data['address'],
-            logo = validated_data.get('logo', None),
+            logo = validated_data['address'],
         )
+
+""" Admins list """
+class Location_list_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = Location
+        fields = ['id','name','created_at']
+
+""" Rooms list """
+class Rooms_list_serializer(serializers.ModelSerializer):
+    type_name = serializers.CharField(source='type.name', read_only=True)  
+    class Meta:
+        model = Rooms
+        fields = ['id', 'name','type_name','created_at']
+
+class Staff_list_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id','name','email','mobile','created_at']
