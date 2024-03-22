@@ -38,6 +38,11 @@ class Create_admin_serializer(serializers.ModelSerializer):
             mobile = validated_data['mobile'],
             role = validated_data['role'],
         )
+""" Admins list """
+class Admin_list_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['id','name','username','email','mobile','is_active','created_at']
 
 ################ Staff ################
 """ Create Staff """

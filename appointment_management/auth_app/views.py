@@ -19,7 +19,8 @@ class Create_superadmin(APIView):
             if is_obj_exists(User, {'email':payload['email']}):
                 return bad_response("Email already exists!")
 
-            roleGet = get_role("superadmin")
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
             payload['role'] = get_role("superadmin")
             payload['username'] = create_username(payload['email'])
 
@@ -37,7 +38,7 @@ class Create_superadmin(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
            
-""" Login """
+""" Login for all roles """
 class Login_view(APIView):
     
     def post(self, request):
@@ -87,6 +88,8 @@ class Create_admin(APIView):
             if not is_obj_exists(Location, {'id':payload['location_id']}):
                 return not_found_response("Location does not exists!")
             
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
             payload['role'] = get_role("admin")
             payload['username'] = create_username(payload['email'])            
             # creating admin 
@@ -99,6 +102,22 @@ class Create_admin(APIView):
             # assign location to admin
             create_model_obj(Admin_locations, {'user_id':data['id'], 'location_id':payload['location_id']})
             return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+""" Admin list """
+class Admin_list_view(APIView):
+
+    def get(self, request):
+        try:
+            role_id = get_role("admin")
+            objects = User.objects.filter(role_id=role_id)
+            serializer = Admin_list_serializer(objects, many=True)
+            for x in serializer.data:
+                location_data = Admin_locations.objects.filter(user_id=x['id'])
+                print(location_data)
+            return success_response("success", serializer.data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -180,6 +199,8 @@ class Create_staff(APIView):
             if request.user.role.name != "admin":
                 return bad_response("You don't have Permission to create new staff user.")
 
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
             payload['role'] = get_role("staff")
             payload['username'] = create_username(payload['email'])
 
@@ -275,6 +296,9 @@ class Create_room_view(APIView):
             if not is_obj_exists(Admin_locations, {'user_id':request.user.id}):
                 return bad_response("location id is required")
             location = Admin_locations.objects.filter(user_id=request.user.id).values('location_id')[0]
+
+            if 'multipart/form-data' in request.content_type:
+                setattr(payload, '_mutable', True)
             payload['location_id'] = location['location_id']
 
             if not is_obj_exists(Location, {'id':payload['location_id']}):

@@ -6,6 +6,8 @@ urlpatterns = [
     path('login/', Login_view.as_view()),
 
     path('create-admin/', Create_admin.as_view()),
+    path('admin-list/', Admin_list_view.as_view()),
+  
     path('create-staff/', Create_staff.as_view()),
 
     path('create-location/', Create_location.as_view()),

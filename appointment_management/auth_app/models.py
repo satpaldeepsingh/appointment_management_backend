@@ -46,8 +46,8 @@ class Admin_locations(CommonFields):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
 
-    def __str__(self):
-        return self.id
+    def str__(self):
+        return str(self.id)
 
 class Room_type(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
