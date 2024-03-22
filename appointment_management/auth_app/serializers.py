@@ -39,7 +39,6 @@ class Create_admin_serializer(serializers.ModelSerializer):
         )
 
 class Admin_list_serializer(serializers.ModelSerializer):
-    type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = User
         fields = ['id','name','username','email','mobile','is_active','created_at']
