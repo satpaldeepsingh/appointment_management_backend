@@ -340,7 +340,10 @@ class Send_reset_password_link_view(APIView):
             obj = get_object_or_404(User, email=email)
             if obj:
                 encoded_id = encode_(obj.id)
-                link = settings.BASE_URL+"/reset-password/"+str(encoded_id)
+                if settings.HOST == "LOCAL":
+                    link = settings.BASE_URL+"/reset-password/"+str(encoded_id)
+                else:
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
                 response = send_reset_password_link(obj.username, email, link)    
                 print(encoded_id)
                 update_model_obj(User, {'email':email}, {'updated_at':current_datetime()})

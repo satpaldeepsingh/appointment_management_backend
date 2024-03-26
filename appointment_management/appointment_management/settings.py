@@ -198,3 +198,4 @@ EMAIL_HOST_USER = "gurpreet@codenomad.net"
 EMAIL_HOST_PASSWORD = "Pardeep@Gurpreet!()7"
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
+RESET_PASSWORD_LINK = "http://127.0.0.1:3000/auth/setup-password/"
