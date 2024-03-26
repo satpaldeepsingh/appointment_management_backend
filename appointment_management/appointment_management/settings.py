@@ -79,15 +79,15 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-    
-ALLOWED_HOSTS = ['*']
 
 if HOST == "LOCAL":  
+    ALLOWED_HOSTS = ['*']
     CORS_ALLOWED_ORIGINS = [
         "http://127.0.0.1:8000",
     ]
     BASE_URL = "http://127.0.0.1:8000"
 else:  
+    ALLOWED_HOSTS = ['13.60.56.169','localhost','127.0.0.1']
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.56.169:8000",
         "http://13.60.56.169",
