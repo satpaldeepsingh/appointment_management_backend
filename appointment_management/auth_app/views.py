@@ -108,6 +108,17 @@ class Create_admin(APIView):
                 
             # assign location to admin
             create_model_obj(Admin_locations, {'user_id':data['id'], 'location_id':payload['location_id']})
+
+            #sending email to reset password
+            encoded_id = encode_(data['id'])
+            if settings.HOST == "LOCAL":
+                link = settings.BASE_URL+"/reset-password/"+str(encoded_id)
+            else:
+                link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+            print(link)
+            send_reset_password_link( payload['username'],  payload['email'], link)
+            print(encoded_id)
+            update_model_obj(User, {'email': payload['email']}, {'updated_at':current_datetime()})
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
