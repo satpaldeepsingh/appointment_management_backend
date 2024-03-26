@@ -2,6 +2,9 @@ from django.urls import path, include
 from .views import *
 from . import views
 
+from django.urls import re_path
+from . import consumers
+
 urlpatterns = [
     path('create-superadmin/', Create_superadmin.as_view()),
     path('login/', Login_view.as_view()),
@@ -32,6 +35,8 @@ urlpatterns = [
 
     # path('test/', Test_view.as_view()),
 
-    path('test', views.test)
-]
+    path('test', views.test),
 
+    re_path('ws/socket-server/', consumers.ChatConsumer.as_asgi())
+
+]

@@ -9,6 +9,9 @@ load_dotenv()
 # HOST = "LOCAL"
 HOST = "SERVER"
 
+# ASGI_APPLICATION =  'appointment_management.asgi.application'
+
+
 SEND_EMAIL = True
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -39,7 +42,6 @@ INSTALLED_APPS = [
     'auth_app',
 ]
 
-# ASGI_APPLICATION =  'appointment_management.asgi.application'
 
 REST_FRAMEWORK = {
   'DEFAULT_PERMISSION_CLASSES': [

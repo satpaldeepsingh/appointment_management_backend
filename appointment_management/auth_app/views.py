@@ -174,6 +174,9 @@ class Create_room_view(APIView):
             if not is_obj_exists(Room_type, {'id':payload['type_id']}):
                 return bad_response("Room type does not exists!")
             
+            if is_obj_exists(Rooms, {'type_id':payload['type_id']}):
+                return bad_response("Room already exists!")
+            
             #get location id of admin 
             if not is_obj_exists(Admin_locations, {'user_id':request.user.id}):
                 return bad_response("location id is required")
