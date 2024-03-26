@@ -3,7 +3,6 @@ from .views import *
 from . import views
 
 from django.urls import re_path
-from . import consumers
 
 urlpatterns = [
     path('create-superadmin/', Create_superadmin.as_view()),
@@ -33,10 +32,10 @@ urlpatterns = [
     path('disable-user/<int:id>', Disable_user_view.as_view()),
     path('enable-user/<int:id>', Enable_user_view.as_view()),
 
+    path('profile/', Profile_view.as_view()),
+
     # path('test/', Test_view.as_view()),
 
-    path('test', views.test),
 
-    re_path('ws/socket-server/', consumers.ChatConsumer.as_asgi())
 
 ]

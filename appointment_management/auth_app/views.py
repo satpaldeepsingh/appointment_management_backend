@@ -338,6 +338,22 @@ class Login_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+################## Profile ##################
+""" Login for all roles """
+class Profile_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        try:            
+            if not is_obj_exists(User, {'id':request.user.id}):
+                return not_found_response("User does not exists!")
+            obj = User.objects.get(id=request.user.id)
+            serializer = Profile_serializer(request.user)
+            return success_response("success", serializer.data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+          
 ################## Reset Password ##################
 """ Send link to with username to set password """
 class Send_reset_password_link_view(APIView):

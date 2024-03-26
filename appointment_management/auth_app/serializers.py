@@ -109,3 +109,9 @@ class Update_room_serializer(serializers.ModelSerializer):
     class Meta:
         model = Rooms
         fields = ['id','name','description']
+
+class Profile_serializer(serializers.ModelSerializer):
+    role = serializers.CharField(source='role.name', read_only=True)  
+    class Meta:
+        model = User
+        fields = ['id','role','name','username','email','mobile','is_active','created_at']

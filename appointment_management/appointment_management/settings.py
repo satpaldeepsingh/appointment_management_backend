@@ -9,9 +9,6 @@ load_dotenv()
 # HOST = "LOCAL"
 HOST = "SERVER"
 
-# ASGI_APPLICATION =  'appointment_management.asgi.application'
-
-
 SEND_EMAIL = True
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
