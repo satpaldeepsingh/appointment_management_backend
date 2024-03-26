@@ -80,12 +80,14 @@ if HOST == "LOCAL":
     CORS_ALLOWED_ORIGINS = [
         "http://127.0.0.1:8000",
     ]
+    BASE_URL = "http://127.0.0.1:8000"
 else:  
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.56.169:8000",
         "http://13.60.56.169",
         "http://localhost:3000"
     ]
+    BASE_URL = "http://13.60.56.169:8000"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
@@ -185,7 +187,6 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'auth_app.User'
 
-BASE_URL = "http://127.0.0.1:8000"
 
 #Gmail credentials
 EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend"
@@ -198,4 +199,4 @@ EMAIL_HOST_USER = "gurpreet@codenomad.net"
 EMAIL_HOST_PASSWORD = "Pardeep@Gurpreet!()7"
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
-RESET_PASSWORD_LINK = "http://127.0.0.1:3000/auth/setup-password/"
+RESET_PASSWORD_LINK = "http://13.60.56.169/auth/setup-password/"
