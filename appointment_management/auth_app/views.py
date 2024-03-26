@@ -137,7 +137,6 @@ class Create_location(APIView):
             if serializer.is_valid():
                 serializer.save()
                 data = serializer.data
-                print(data['logo'])
                 data['logo'] = image_path(data['logo'])
             return success_response("success", data)
         except Exception as e:
@@ -527,12 +526,13 @@ class Patient_checkin_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
+from django.conf import settings
 ################## Test ##################
 class Test_view(APIView):
 
     def post(self, request):
         try:
-            Value = 2
+            Value = EMAIL_
             return success_response("success", Value)               
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
