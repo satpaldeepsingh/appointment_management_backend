@@ -83,7 +83,8 @@ if HOST == "LOCAL":
 else:  
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.56.169:8000",
-        "http://13.60.56.169"
+        "http://13.60.56.169",
+        "http://localhost:3000"
     ]
 
 
@@ -118,7 +119,7 @@ if HOST == "LOCAL":
     'ENGINE': 'django.db.backends.mysql',
     'NAME': 'Appointment_Management',
     'USER': 'root',
-    'PASSWORD': 'super_adminAccess@123',
+    'PASSWORD': '',
     'HOST': 'localhost',
     'PORT': '3306',
     'OPTIONS': {
@@ -131,8 +132,8 @@ else:
   'default': {
   'ENGINE': 'django.db.backends.mysql',
   'NAME': 'Appointment_Management',
-  'USER': os.environ.get('DB_USER'),
-  'PASSWORD': os.environ.get('DB_PASSWORD'),
+  'USER': 'root',
+  'PASSWORD': 'super_adminAccess@123',
   'HOST': 'localhost', # Or an IP Address that your DB is hosted on
   'PORT': '3306',
   'OPTIONS': {
