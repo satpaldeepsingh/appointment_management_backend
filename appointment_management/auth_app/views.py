@@ -137,6 +137,7 @@ class Create_location(APIView):
             if serializer.is_valid():
                 serializer.save()
                 data = serializer.data
+                print(data['logo'])
                 data['logo'] = image_path(data['logo'])
             return success_response("success", data)
         except Exception as e:
@@ -531,7 +532,8 @@ class Test_view(APIView):
 
     def post(self, request):
         try:
-            return success_response("success")               
+            Value = 2
+            return success_response("success", Value)               
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

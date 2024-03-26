@@ -43,15 +43,17 @@ def create_username(email):
     
 """ encode value """
 def encode_(value):
-    encoded_bytes = base64.b64encode(value.to_bytes(4, byteorder='big'))
-    encoded_string = encoded_bytes.decode('utf-8')
-    return encoded_string
+    value = str(value)
+    encoded_bytes = base64.b64encode(value.encode('utf-8'))
+    value = encoded_bytes.decode('utf-8')
+    return value
 
 """ decode value"""
 def decode_(value):
-    decoded_bytes = base64.b64decode(str(value))
-    original_int = int.from_bytes(decoded_bytes, byteorder='big')
-    return original_int
+    value = str(value)
+    decoded_bytes = base64.b64decode(value)
+    value = decoded_bytes.decode('utf-8')
+    return value
     
 """ checking expiry time """
 def is_token_expired(created_time):

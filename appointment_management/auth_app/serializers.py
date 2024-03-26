@@ -68,7 +68,7 @@ class Create_location_serializer(serializers.ModelSerializer):
         return Location.objects.create(
             name = validated_data['name'],
             address = validated_data['address'],
-            logo = validated_data['address'],
+            logo = validated_data['logo'],
         )
 
 class Location_list_serializer(serializers.ModelSerializer):
