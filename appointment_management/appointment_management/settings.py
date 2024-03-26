@@ -93,6 +93,7 @@ else:
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.56.169:8000",
         "http://13.60.56.169",
+        "http://13.60.56.169:3000",
         "http://localhost:3000",
         "http://127.0.0.1:3000"
     ]
