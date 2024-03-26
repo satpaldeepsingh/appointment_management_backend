@@ -160,6 +160,9 @@ cython_debug/
 #.idea/
 
 
-/auth_app/migrations/
+**/migrations/**
+!**/migrations
+!**/migrations/__init__.py
 .env
 venv/
+media/

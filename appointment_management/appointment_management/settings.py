@@ -86,15 +86,15 @@ if HOST == "LOCAL":
     ]
     BASE_URL = "http://127.0.0.1:8000"
 else:  
-    ALLOWED_HOSTS = ['13.60.56.169','localhost','127.0.0.1']
+    ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1']
     CORS_ALLOWED_ORIGINS = [
-        "http://13.60.56.169:8000",
-        "http://13.60.56.169",
-        "http://13.60.56.169:3000",
+        "http://13.60.18.218:8000",
+        "http://13.60.18.218",
+        "http://13.60.18.218:3000",
         "http://localhost:3000",
         "http://127.0.0.1:3000"
     ]
-    BASE_URL = "http://13.60.56.169:8000"
+    BASE_URL = "http://13.60.18.218:8000"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
@@ -204,4 +204,5 @@ EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
-RESET_PASSWORD_LINK = "http://13.60.56.169/auth/setup-password/"
+RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/"
+
