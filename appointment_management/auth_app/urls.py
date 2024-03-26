@@ -1,5 +1,6 @@
 from django.urls import path, include
 from .views import *
+from . import views
 
 urlpatterns = [
     path('create-superadmin/', Create_superadmin.as_view()),
@@ -29,6 +30,8 @@ urlpatterns = [
     path('disable-user/<int:id>', Disable_user_view.as_view()),
     path('enable-user/<int:id>', Enable_user_view.as_view()),
 
-    path('test/', Test_view.as_view()),
+    # path('test/', Test_view.as_view()),
+
+    path('test', views.test)
 ]
 

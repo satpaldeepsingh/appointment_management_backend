@@ -536,3 +536,6 @@ class Test_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+def test(request):
+    return render(request, 'test.html')

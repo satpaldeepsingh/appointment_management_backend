@@ -24,12 +24,10 @@ SECRET_KEY = 'django-insecure-@=_vtsvbw7e%e7!@x#pm+lyp(r)olwt+bjpc3#xsz3o)ydia_q
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['13.60.56.169']
-
-
 # Application definition
 
 INSTALLED_APPS = [
+    'channels',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -38,8 +36,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
-    'auth_app'
+    'auth_app',
 ]
+
+# ASGI_APPLICATION =  'appointment_management.asgi.application'
 
 REST_FRAMEWORK = {
   'DEFAULT_PERMISSION_CLASSES': [
@@ -81,11 +81,13 @@ MIDDLEWARE = [
 ]
 
 if HOST == "LOCAL":  
+    ALLOWED_HOSTS = ['*']
     CORS_ALLOWED_ORIGINS = [
         "http://127.0.0.1:8000",
     ]
     BASE_URL = "http://127.0.0.1:8000"
 else:  
+    ALLOWED_HOSTS = ['13.60.56.169','localhost']
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.56.169:8000",
         "http://13.60.56.169",
