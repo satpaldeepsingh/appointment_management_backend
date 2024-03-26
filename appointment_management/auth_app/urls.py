@@ -29,5 +29,6 @@ urlpatterns = [
     path('disable-user/<int:id>', Disable_user_view.as_view()),
     path('enable-user/<int:id>', Enable_user_view.as_view()),
 
+    path('test/', Test_view.as_view()),
 ]
 

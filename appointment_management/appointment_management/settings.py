@@ -4,7 +4,7 @@ from datetime import timedelta
 import datetime
 
 
-HOST = "LOCAL"
+HOST = "SERVER"
 SEND_EMAIL = True
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,7 +20,7 @@ SECRET_KEY = 'django-insecure-@=_vtsvbw7e%e7!@x#pm+lyp(r)olwt+bjpc3#xsz3o)ydia_q
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['13.60.56.169:8000']
 
 
 # Application definition
@@ -76,9 +76,15 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://127.0.0.1:8000"
-  ]
+if HOST == "LOCAL":  
+    CORS_ALLOWED_ORIGINS = [
+        "http://127.0.0.1:8000",
+    ]
+else:  
+    CORS_ALLOWED_ORIGINS = [
+        "http://13.60.56.169:8000",
+        "http://13.60.56.169"
+    ]
 
 
 ROOT_URLCONF = 'appointment_management.urls'
@@ -112,7 +118,7 @@ if HOST == "LOCAL":
     'ENGINE': 'django.db.backends.mysql',
     'NAME': 'Appointment_Management',
     'USER': 'root',
-    'PASSWORD': '',
+    'PASSWORD': 'super_adminAccess@123',
     'HOST': 'localhost',
     'PORT': '3306',
     'OPTIONS': {

@@ -471,6 +471,9 @@ class Update_room_view(APIView):
             if request.user.role.name != "superadmin" and request.user.role.name != "admin":
                 return bad_response("You don't have Permission to create new location.")
                        
+            if 'location_id' in request.data and 'type_id' in request.data and is_obj_exists(Rooms, {'location_id':request.data['location_id'], 'type_id':request.data['type_id']}):
+                return bad_response("Room type already exists for this location.")
+            
             obj = Rooms.objects.get(id=id)        
             serializer = Update_room_serializer(obj, data=request.data, partial=True)
             if serializer.is_valid():
@@ -512,6 +515,16 @@ class Enable_user_view(APIView):
 ################## Patient ##################
 """ Patient Checkin """
 class Patient_checkin_view(APIView):
+
+    def post(self, request):
+        try:
+            return success_response("success")               
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+################## Test ##################
+class Test_view(APIView):
 
     def post(self, request):
         try:
