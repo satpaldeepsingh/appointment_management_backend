@@ -2,9 +2,13 @@ from pathlib import Path
 import os
 from datetime import timedelta
 import datetime
+from dotenv import load_dotenv
 
+load_dotenv() 
 
+# HOST = "LOCAL"
 HOST = "SERVER"
+
 SEND_EMAIL = True
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,7 +24,7 @@ SECRET_KEY = 'django-insecure-@=_vtsvbw7e%e7!@x#pm+lyp(r)olwt+bjpc3#xsz3o)ydia_q
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['http://13.60.56.169','http://13.60.56.169:8000','http://localhost:3000']
 
 
 # Application definition
@@ -193,10 +197,8 @@ EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587 #465
 EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
-# EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
-EMAIL_HOST_USER = "gurpreet@codenomad.net"
-EMAIL_HOST_PASSWORD = "Pardeep@Gurpreet!()7"
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
 RESET_PASSWORD_LINK = "http://13.60.56.169/auth/setup-password/"

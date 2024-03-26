@@ -526,14 +526,13 @@ class Patient_checkin_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-from django.conf import settings
 ################## Test ##################
 class Test_view(APIView):
 
     def post(self, request):
         try:
-            Value = EMAIL_
-            return success_response("success", Value)               
+   
+            return success_response("success")               
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
