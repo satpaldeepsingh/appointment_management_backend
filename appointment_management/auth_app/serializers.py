@@ -27,7 +27,7 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','name','email','mobile','role']
+        fields=['id','username','name','email','mobile','role', 'password']
 
     def create(self, validated_data):
         return User.objects.create(
@@ -36,6 +36,7 @@ class Create_admin_serializer(serializers.ModelSerializer):
             email = validated_data['email'],
             mobile = validated_data['mobile'],
             role = validated_data['role'],
+            password = make_password(validated_data['password'])
         )
 
 class Admin_list_serializer(serializers.ModelSerializer):

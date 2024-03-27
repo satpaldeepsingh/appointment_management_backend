@@ -201,6 +201,7 @@ EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587 #465
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
+
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
