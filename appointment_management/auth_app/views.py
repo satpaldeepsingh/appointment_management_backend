@@ -61,6 +61,7 @@ class Create_staff(APIView):
                 setattr(payload, '_mutable', True)
             payload['role'] = get_role("staff")
             payload['username'] = create_username(payload['email'])
+            payload['password'] = "&^^7!f000234**%77^^"
 
             # creating staff 
             serializer = Create_staff_serializer(data=payload)

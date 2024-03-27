@@ -48,7 +48,7 @@ class Admin_list_serializer(serializers.ModelSerializer):
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','name','mobile','email','role']
+        fields=['id','username','name','mobile','email','role','password']
 
     def create(self, validated_data):
         return User.objects.create(
@@ -57,6 +57,7 @@ class Create_staff_serializer(serializers.ModelSerializer):
             email = validated_data['email'],
             username = validated_data['username'],
             role = validated_data['role'],
+            password = make_password(validated_data['password'])
         )
 
 ################ Location ################
