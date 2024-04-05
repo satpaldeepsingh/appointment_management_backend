@@ -303,21 +303,24 @@ class Staff_list_view(APIView):
             else:
                 staff_member_qs = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id')
                 total_user_locations = []
-                
+
                 for member in staff_member_qs:
                     if member['userLocation_id']:
                         members_qs = PermissionsAccessTo.objects.filter(staffLocation_id=member['userLocation_id']).values("user_id")
                         total_user_locations.extend(members_qs)
 
+                processed_ids = set()  # Set to keep track of processed user IDs
                 data = []
                 for check in total_user_locations:
                     for user_id in check.values():
-                        staff = User.objects.filter(id=user_id)
-                        serializer = Staff_list_serializer(staff, many=True)
-                        data.extend(serializer.data)
+                        if user_id not in processed_ids:
+                            staff = User.objects.filter(id=user_id)
+                            serializer = Staff_list_serializer(staff, many=True)
+                            data.extend(serializer.data)
+                            processed_ids.add(user_id)  # Add processed user ID to set
 
-                print(data)
                 return success_response("success", data)
+
 
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -460,8 +463,8 @@ class Login_view(APIView):
                     role = "roomAccess"
                 if checkPerm["to_manageRooms"] and checkPerm["to_manageUser"]:
                     role = "UserRoomAccess"
-                else:
-                    role = "staff"
+                # else:
+                #     role = "staff"
                 data.update(access_token=token, role=role)
 
             return success_response("Login successfull", data)
