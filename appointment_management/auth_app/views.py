@@ -339,33 +339,35 @@ class Location_list_view(APIView):
                     x['logo'] = image_path(x['logo'])
                 return success_response("success", data)
             else:
-                permissionCheck = HandlePermissions.objects.filter(user_id = request.user.id).values()[0]
+                permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values()[0]
                 locationDict = {}
 
                 if permissionCheck['to_manageUser'] and not (permissionCheck['to_manageRooms'] or permissionCheck['is_superuser']):
-                    locationList = PermissionsAccessTo.objects.filter(user_id = request.user.id).values('userLocation_id__id','userLocation_id__name','userLocation_id__address','userLocation_id__logo')
+                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo').distinct()
                     for location in locationList:
                         location['userLocation_id__logo'] = image_path(location['userLocation_id__logo'])
                     locationDict['UserPermission'] = locationList
 
-
-                if permissionCheck['to_manageRooms']  and not(permissionCheck['to_manageUser'] or permissionCheck['is_superuser']):
-                    locationList = PermissionsAccessTo.objects.filter(user_id = request.user.id).values('roomLocation_id__id','roomLocation_id__name','roomLocation_id__address','roomLocation_id__logo')
+                if permissionCheck['to_manageRooms'] and not (permissionCheck['to_manageUser'] or permissionCheck['is_superuser']):
+                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo').distinct()
+                    locationList = list(locationList)
                     for location in locationList:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
                     locationDict['RoomsPermission'] = locationList
 
-
-                if permissionCheck['to_manageRooms']  and permissionCheck['to_manageRooms']:
-                    locationList1 = PermissionsAccessTo.objects.filter(user_id = request.user.id).values('roomLocation_id__id','roomLocation_id__name','roomLocation_id__address','roomLocation_id__logo')
+                if permissionCheck['to_manageRooms'] and permissionCheck['to_manageRooms']:
+                    locationList1 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo').distinct()
+                    locationList1 = list(locationList1)
                     for location in locationList1:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
                     locationDict['RoomsPermission'] = locationList1
 
-                    locationList2 = PermissionsAccessTo.objects.filter(user_id = request.user.id).values('userLocation_id__id','userLocation_id__name','userLocation_id__address','userLocation_id__logo')
+                    locationList2 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo').distinct()
+                    locationList2 = list(locationList2)
                     for location in locationList2:
                         location["userLocation_id__logo"] = image_path(location["userLocation_id__logo"])
                     locationDict['UserPermission'] = locationList2
+
 
                 return success_response("success", locationDict)
 
