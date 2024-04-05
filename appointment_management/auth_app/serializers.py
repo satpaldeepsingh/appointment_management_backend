@@ -27,17 +27,18 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','name','email','mobile','role', 'password']
+        fields = ['id', 'username', 'name', 'email', 'mobile', 'password']
 
     def create(self, validated_data):
-        return User.objects.create(
-            username = validated_data['username'],
+        return  User.objects.create(
             name = validated_data['name'],
-            email = validated_data['email'],
             mobile = validated_data['mobile'],
-            role = validated_data['role'],
+            email = validated_data['email'],
+            username = validated_data['username'],
             password = make_password(validated_data['password'])
         )
+
+
 
 class Admin_list_serializer(serializers.ModelSerializer):
     class Meta:
@@ -48,7 +49,7 @@ class Admin_list_serializer(serializers.ModelSerializer):
 class Create_staff_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','username','name','mobile','email','role','password']
+        fields=['id','username','name','mobile','email','password']
 
     def create(self, validated_data):
         return User.objects.create(
@@ -56,7 +57,6 @@ class Create_staff_serializer(serializers.ModelSerializer):
             mobile = validated_data['mobile'],
             email = validated_data['email'],
             username = validated_data['username'],
-            role = validated_data['role'],
             password = make_password(validated_data['password'])
         )
 
@@ -83,6 +83,14 @@ class Rooms_list_serializer(serializers.ModelSerializer):
     type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = Rooms
+        fields = ['id', 'name','type_name','created_at']
+
+
+
+class Types_list_serializer(serializers.ModelSerializer):
+    type_name = serializers.CharField(source='type.name', read_only=True)  
+    class Meta:
+        model = Room_type
         fields = ['id', 'name','type_name','created_at']
 
 ################ Staff ################
@@ -117,3 +125,21 @@ class Profile_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id','role','name','username','email','mobile','is_active','created_at']
+
+
+class HandlePermissionsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model= HandlePermissions
+        fields= ["permissionName", "user_id", "is_superuser", "to_manageUser", "to_manageRooms"]
+
+    def create(self, validated_data):
+        return HandlePermissions.objects.create(**validated_data)
+    
+
+class PermissionsAccessSerializer(serializers.ModelSerializer):
+    class Meta:
+        model= PermissionsAccessTo
+        fields= ["user_id", "roomLocation", "userLocation","staffLocation","perm_id"]
+
+    def create(self, validated_data):
+        return PermissionsAccessTo.objects.create(**validated_data)

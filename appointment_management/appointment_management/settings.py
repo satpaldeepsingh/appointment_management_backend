@@ -80,11 +80,13 @@ MIDDLEWARE = [
 ]
 
 if HOST == "LOCAL":  
-    ALLOWED_HOSTS = ['*']
+    ALLOWED_HOSTS = ['127.0.0.1']
     CORS_ALLOWED_ORIGINS = [
         "http://127.0.0.1:8000",
+        "http://127.0.0.1:3000",
     ]
     BASE_URL = "http://127.0.0.1:8000"
+    IMAGE_BASE_URL = "http://127.0.0.1:8000/"
 else:  
     ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1']
     CORS_ALLOWED_ORIGINS = [
@@ -95,6 +97,7 @@ else:
         "http://127.0.0.1:3000"
     ]
     BASE_URL = "http://13.60.18.218:8000"
+    IMAGE_BASE_URL = "http://13.60.18.218:8000/"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
@@ -128,12 +131,12 @@ if HOST == "LOCAL":
     'ENGINE': 'django.db.backends.mysql',
     'NAME': 'Appointment_Management',
     'USER': 'root',
-    'PASSWORD': '',
+    'PASSWORD': '1234',
     'HOST': 'localhost',
     'PORT': '3306',
-    'OPTIONS': {
-            'read_default_file': '/opt/lampp/etc/my.cnf',
-        }
+    # 'OPTIONS': {
+    #         'read_default_file': '/opt/lampp/etc/my.cnf',
+    #     }
     }
   }
 else:

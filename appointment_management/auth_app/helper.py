@@ -62,11 +62,12 @@ def is_token_expired(created_time):
 
 def image_path(image):
     if image:
-        return settings.BASE_URL+str(image)
+        print(settings.IMAGE_BASE_URL+str(image))
+        return settings.IMAGE_BASE_URL+str(image)
     return None
 
 def image_concat(value):
-    return Concat(Value(settings.BASE_URL), value)
+    return Concat(Value(settings.IMAGE_BASE_URL), value)
 
 """ sending email with credentials """
 def send_email(html_content, msg):
