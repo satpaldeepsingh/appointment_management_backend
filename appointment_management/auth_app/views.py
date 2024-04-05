@@ -296,9 +296,12 @@ class Staff_list_view(APIView):
     def get(self, request):
         data = []
         try:
-            if request.user.is_superuser :     
-                staff = User.objects.filter()
+            if request.user.is_superuser:
+                staff_permissions = HandlePermissions.objects.filter(permissionName='staff').values('user_id')
+                staff_user_ids = [permission['user_id'] for permission in staff_permissions]
+                staff = User.objects.filter(id__in=staff_user_ids)
                 serializer = Staff_list_serializer(staff, many=True)
+
                 return success_response("success", serializer.data)
             else:
                 staff_member_qs = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id')
