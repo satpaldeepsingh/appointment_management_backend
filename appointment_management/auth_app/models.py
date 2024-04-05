@@ -31,14 +31,7 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     objects = CustomUserManager()
 
     def __str__(self):
-        return self.email
-
-    # class Meta:
-    #     permissions = (
-    #         ("super-admin", "Can Do Anything"),
-    #         ("setup-users", "Can add Users to the assigned Locations"),
-    #         ("setup-rooms", "Can add Rooms to the assigned Locations"),
-    #     )
+        return self.email   
 
 
 class Location(CommonFields):

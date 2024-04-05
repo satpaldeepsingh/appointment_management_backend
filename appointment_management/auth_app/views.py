@@ -10,7 +10,7 @@ class Create_superadmin(APIView):
     def post(self, request):
         try:       
             data = {}
-            fields = ['email','password']
+            fields = ['email','password', 'name']
             payload = request.data
             
             for key in fields:
@@ -21,19 +21,16 @@ class Create_superadmin(APIView):
 
             if 'multipart/form-data' in request.content_type:
                 setattr(payload, '_mutable', True)
-
-            payload['role'] = get_role("superadmin")
             payload['username'] = create_username(payload['email'])
 
             data = Roles.objects.filter(name="superadmin")
             # creating superadmin in DB
             serializer = Create_superadmin_serializer(data=payload)
             if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-                del data['password']
-            data.update(role="superadmin")
-            return success_response("success", data)
+                user_instance = serializer.save()
+                user_instance.is_superuser = True
+                user_instance.save()
+            return success_response("success")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

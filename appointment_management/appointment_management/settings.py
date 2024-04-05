@@ -6,8 +6,8 @@ from dotenv import load_dotenv
 
 load_dotenv() 
 
-# HOST = "LOCAL"
-HOST = "SERVER"
+HOST = "LOCAL"
+# HOST = "SERVER"
 
 SEND_EMAIL = True
 

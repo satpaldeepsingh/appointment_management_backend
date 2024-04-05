@@ -7,13 +7,12 @@ from django.conf import settings
 class Create_superadmin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','name','username','email','password','role']
+        fields=['id','name','username','email','password']
 
     def create(self, validated_data):
         return User.objects.create(
             email = validated_data['email'],
             username = validated_data['username'],
-            role = validated_data['role'],
             name = validated_data.get('name', None),
             password = make_password(validated_data['password'])
         )
