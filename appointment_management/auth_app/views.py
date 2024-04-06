@@ -302,9 +302,8 @@ class Staff_list_view(APIView):
                 staff = User.objects.filter(id__in=staff_user_ids)
                 serializer = Staff_list_serializer(staff, many=True)
                 for check in serializer.data:
-                    Location = PermissionsAccessTo.objects.filter(id=check['id']).values('staffLocation__address')[0]
-                    check['location_name'] = Location['staffLocation__address']
-                        # staffList
+                    Location = PermissionsAccessTo.objects.filter(user_id=check['id']).values('staffLocation__name')[0]
+                    check['location_name'] = Location['staffLocation__name']
                 return success_response("success", serializer.data)
             else:
                 staff_member_qs = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id')
@@ -325,8 +324,8 @@ class Staff_list_view(APIView):
                             data.extend(serializer.data)
                             processed_ids.add(user_id)  # Add processed user ID to set
                 for check in data:
-                    Location = PermissionsAccessTo.objects.filter(id=check['id']).values('staffLocation__address')[0]
-                    check['location_name'] = Location['staffLocation__address']
+                    Location = PermissionsAccessTo.objects.filter(user_id=check['id']).values('staffLocation__name')[0]
+                    check['location_name'] = Location['staffLocation__name']
                 return success_response("success", data)
 
 
