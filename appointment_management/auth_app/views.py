@@ -388,7 +388,10 @@ class Room_type_list_view(APIView):
             # if request.user.role.name == "staff":
             #     return bad_response("You don't have permission to view rooms list.")   
             if request.user.is_superuser:
-                data = Room_type.objects.all().values()
+                rooms = Room_type.objects.filter()
+                serializer = Types_list_serializer(rooms, many=True)
+                data = serializer.data
+                print(data)
                 return success_response("success", data)
             else:
                 location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('roomLocation_id')
@@ -411,10 +414,6 @@ class Rooms_list_view(APIView):
     def get(self, request):
         data = []
         try:
-            # if request.user.role.name == "staff":
-            #     return bad_response("You don't have permission to view rooms list.")       
-            
-            
             if request.user.is_superuser:
                 roomsList = Rooms.objects.filter()
                 serializer = Rooms_list_serializer(roomsList, many=True)
@@ -468,8 +467,8 @@ class Login_view(APIView):
                     role = "roomAccess"
                 if checkPerm["to_manageRooms"] and checkPerm["to_manageUser"]:
                     role = "UserRoomAccess"
-                # else:
-                #     role = "staff"
+                if checkPerm["permissionName"] == "staff":
+                    role = "staff"
                 data.update(access_token=token, role=role)
 
             return success_response("Login successfull", data)
@@ -684,17 +683,25 @@ class Enable_user_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Patient ##################
-""" Patient Checkin """
-class Patient_checkin_view(APIView):
-
+################## Assign Patient ##################
+class Assign_patient_view(APIView):
     def post(self, request):
         try:
-            return success_response("success")               
+            fields = ['room_id', 'appointmentType', 'visitType']
+            payload = request.data
+
+            # for key in fields:
+            #     if not key in payload or str(payload[key]).strip() == '':
+            #         return bad_response(key + " is required")
+            locationCheck = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('staffLocation')[0]
+            payload['location_id'] = locationCheck['staffLocation']
+            payload['patient_id'] = Genrate_id()
+            
+            print(payload)
+            return success_response("success")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 ################## Test ##################
 class Test_view(APIView):
 
@@ -706,5 +713,7 @@ class Test_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+
+
 def test(request):
     return render(request, 'test.html')

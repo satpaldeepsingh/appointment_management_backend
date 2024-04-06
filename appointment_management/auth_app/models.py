@@ -61,21 +61,27 @@ class Rooms(CommonFields):
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     name = models.CharField(max_length=255, null=True, blank=True)
     description = models.TextField(null=True, blank=True)
+    status = models.BooleanField(default=False, null=True, blank=True)
 
     def __str__(self):
         return self.id
 
-class Patient_check_in(CommonFields):
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    room = models.ForeignKey(Rooms, on_delete=models.CASCADE)
-    reason = models.TextField(null=True, blank=True)
-    status = models.CharField(max_length=255, null=True, blank=True)
+
+Appointment_type = [
+    ('in-visit', 'In Visit'),
+    ('pre-booked', 'Pre-Booked'),
+]
+class AssignPatient(CommonFields):
+    room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
+    appointmentType = models.TextField(choices=Appointment_type)
+    patient_id = models.CharField(max_length=255, unique=True)
     total_time = models.TimeField(null=True, blank=True)
+
+class VisitTypes(CommonFields):
+    patient_id = models.ForeignKey(AssignPatient, on_delete=models.CASCADE)
+    visitType = models.CharField(max_length=255)
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
-
-    def __str__(self):
-        return self.id
 
 class HandlePermissions(CommonFields):
     permissionName = models.CharField(max_length=255)

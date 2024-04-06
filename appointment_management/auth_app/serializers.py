@@ -79,18 +79,20 @@ class Location_list_serializer(serializers.ModelSerializer):
 
 ################ Rooms ################
 class Rooms_list_serializer(serializers.ModelSerializer):
-    type_name = serializers.CharField(source='type.name', read_only=True)  
+    type_name = serializers.CharField(source='type.name', read_only=True)
+    location_name = serializers.CharField(source='location.name', read_only=True)
     class Meta:
         model = Rooms
-        fields = ['id', 'name','type_name','created_at']
+        fields = ['id', 'name','type_name','created_at', 'location_name']
 
 
 
 class Types_list_serializer(serializers.ModelSerializer):
+    location_name = serializers.CharField(source='location_id.name', read_only=True)
     type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = Room_type
-        fields = ['id', 'name','type_name','created_at']
+        fields = ['id', 'name','type_name','created_at', 'location_name']
 
 ################ Staff ################
 class Staff_list_serializer(serializers.ModelSerializer):

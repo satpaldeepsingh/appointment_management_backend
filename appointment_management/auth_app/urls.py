@@ -34,6 +34,7 @@ urlpatterns = [
 
     path('profile/', Profile_view.as_view()),
 
+    path('assign-patient/', Assign_patient_view.as_view()),
     # path('test/', Test_view.as_view()),
 
 

@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404
 from .models import *
 from django.db.models import F, Value
 from django.db.models.functions import Concat
+import uuid 
 
 """ Create or get role """
 def get_role(role):
@@ -103,5 +104,6 @@ def send_reset_password_link(username, email, link):
         exc_type, exc_obj, exc_tb = sys.exc_info()
         return error_message(str(e)+" in line "+str(exc_tb.tb_lineno))
     
-
-    
+def Genrate_id():
+    ID = uuid.uuid4()
+    return ID[0]
