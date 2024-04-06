@@ -301,7 +301,10 @@ class Staff_list_view(APIView):
                 staff_user_ids = [permission['user_id'] for permission in staff_permissions]
                 staff = User.objects.filter(id__in=staff_user_ids)
                 serializer = Staff_list_serializer(staff, many=True)
-
+                for check in serializer.data:
+                    Location = PermissionsAccessTo.objects.filter(id=check['id']).values('staffLocation__address')[0]
+                    check['location_name'] = Location['staffLocation__address']
+                        # staffList
                 return success_response("success", serializer.data)
             else:
                 staff_member_qs = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id')
@@ -321,7 +324,9 @@ class Staff_list_view(APIView):
                             serializer = Staff_list_serializer(staff, many=True)
                             data.extend(serializer.data)
                             processed_ids.add(user_id)  # Add processed user ID to set
-
+                for check in data:
+                    Location = PermissionsAccessTo.objects.filter(id=check['id']).values('staffLocation__address')[0]
+                    check['location_name'] = Location['staffLocation__address']
                 return success_response("success", data)
 
 
@@ -391,7 +396,6 @@ class Room_type_list_view(APIView):
                 rooms = Room_type.objects.filter()
                 serializer = Types_list_serializer(rooms, many=True)
                 data = serializer.data
-                print(data)
                 return success_response("success", data)
             else:
                 location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('roomLocation_id')
@@ -418,7 +422,6 @@ class Rooms_list_view(APIView):
                 roomsList = Rooms.objects.filter()
                 serializer = Rooms_list_serializer(roomsList, many=True)
                 data = serializer.data
-                print(data)
                 return success_response("success", data)
             #get assigned location id of admin
             else:

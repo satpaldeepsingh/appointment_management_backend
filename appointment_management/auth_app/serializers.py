@@ -96,6 +96,7 @@ class Types_list_serializer(serializers.ModelSerializer):
 
 ################ Staff ################
 class Staff_list_serializer(serializers.ModelSerializer):
+    # location_name = PermissionsAccessTo.objects.filter(user_id='id').values('staffLocation')
     class Meta:
         model = User
         fields = ['id','name','email','mobile','created_at']
