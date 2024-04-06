@@ -1,6 +1,7 @@
 from appointment_management.package import *
 from .helper import *
 import json
+from itertools import zip_longest
 data = {}
 
 ################## Create ##################
@@ -93,7 +94,6 @@ class Create_admin(APIView):
             payload = request.data
             permissions = json.loads(payload['permission'])
             locations = json.loads(payload['locations'])
-            print(locations)
             # return ''
             for key in fields:
                 if not key in payload or str(payload[key]).strip() == '':
@@ -132,25 +132,17 @@ class Create_admin(APIView):
                     if permissionsSub.is_valid():
                         permissions_Ins = permissionsSub.save()
                         permissionLocationAccess = {}
-                        for locType, locName in locations.items():
-                            if locType == "userLocation":
-                                if locName:
-                                    for loc in locName:
-                                        permissionLocationAccess['userLocation'] = loc
-                                else:
-                                    permissionLocationAccess['userLocation'] = None
-
-                            if locType == "roomLocation":
-                                if locName:
-                                    for loc in locName:
-                                        permissionLocationAccess['roomLocation'] = loc
-                                else:
-                                    permissionLocationAccess['roomLocation'] = None
-                            permissionLocationAccess['user_id'] = user_instance.id
+                        user_locations = locations['userLocation']
+                        room_locations = locations['roomLocation']
+                        for user_loc, room_loc in zip_longest(user_locations, room_locations, fillvalue=None):
+                            permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc}
+                            permissionLocationAccess['user_id'] = user_instance.id  
                             permissionLocationAccess['perm_id'] = permissions_Ins.id
                             addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
                             if addAccess.is_valid():
                                 addAccess.save()
+                            permissionLocationAccess = {}
+
                 update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
                 return success_response("success")
             else:
@@ -350,31 +342,33 @@ class Location_list_view(APIView):
                 locationDict = {}
 
                 if permissionCheck['to_manageUser'] and not (permissionCheck['to_manageRooms'] or permissionCheck['is_superuser']):
-                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo').distinct()
+                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo')
+                    locationList = list(locationList)
                     for location in locationList:
                         location['userLocation_id__logo'] = image_path(location['userLocation_id__logo'])
                     locationDict['UserPermission'] = locationList
 
                 if permissionCheck['to_manageRooms'] and not (permissionCheck['to_manageUser'] or permissionCheck['is_superuser']):
-                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo').distinct()
+                    locationList = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo')
                     locationList = list(locationList)
                     for location in locationList:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
                     locationDict['RoomsPermission'] = locationList
 
-                if permissionCheck['to_manageRooms'] and permissionCheck['to_manageRooms']:
-                    locationList1 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo').distinct()
+                if permissionCheck['to_manageRooms'] and permissionCheck['to_manageUser']:
+                    locationList1 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo')
                     locationList1 = list(locationList1)
                     for location in locationList1:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
                     locationDict['RoomsPermission'] = locationList1
 
-                    locationList2 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo').distinct()
+                    locationList2 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo')
                     locationList2 = list(locationList2)
+
                     for location in locationList2:
                         location["userLocation_id__logo"] = image_path(location["userLocation_id__logo"])
                     locationDict['UserPermission'] = locationList2
-
+                print(locationDict)
 
                 return success_response("success", locationDict)
 

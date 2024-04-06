@@ -63,7 +63,6 @@ def is_token_expired(created_time):
 
 def image_path(image):
     if image:
-        print(settings.IMAGE_BASE_URL+str(image))
         return settings.IMAGE_BASE_URL+str(image)
     return None
 
