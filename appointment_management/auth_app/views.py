@@ -264,7 +264,7 @@ class Admin_list_view(APIView):
     def get(self, request):
         try:
             data = []
-            objects = User.objects.filter().values().exclude(id=request.user.id)
+            objects = User.objects.filter().values().exclude(id=request.user.id).reverse()
             for i in objects:
                 if i['is_superuser']:
                     i['permission'] = 'super-admin'
