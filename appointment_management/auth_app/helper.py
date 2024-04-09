@@ -105,4 +105,4 @@ def send_reset_password_link(username, email, link):
     
 def Genrate_id():
     ID = uuid.uuid4()
-    return ID[0]
+    return str(ID)[:8] 

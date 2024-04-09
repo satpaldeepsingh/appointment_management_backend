@@ -52,6 +52,7 @@ class Admin_locations(CommonFields):
 class Room_type(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     location_id = models.ForeignKey(Location, on_delete=models.CASCADE)
+    color = models.CharField(max_length=255)
 
     def __str__(self):
         return self.name
@@ -67,15 +68,16 @@ class Rooms(CommonFields):
         return self.id
 
 
-Appointment_type = [
+Booking_type = [
     ('in-visit', 'In Visit'),
     ('pre-booked', 'Pre-Booked'),
 ]
 class AssignPatient(CommonFields):
     room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
-    appointmentType = models.TextField(choices=Appointment_type)
+    bookingType = models.TextField(choices=Booking_type)
     patient_id = models.CharField(max_length=255, unique=True)
     total_time = models.TimeField(null=True, blank=True)
+    location_id = models.ForeignKey(Location, on_delete=models.CASCADE)
 
 class VisitTypes(CommonFields):
     patient_id = models.ForeignKey(AssignPatient, on_delete=models.CASCADE)

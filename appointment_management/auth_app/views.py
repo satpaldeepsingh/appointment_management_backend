@@ -241,20 +241,15 @@ class Room_type_view(APIView):
             
             name = request.data.get('name')
             location_id = request.data.get('location_id')
+            color = request.data.get('color')
             if not name or str(name).strip() == '':
                 return bad_response("Please enter name")
-            
-            #checking is user is superadmin
-            # if request.user.role.name == "staff":
-            #     return bad_response("You don't have Permission to create new room type.")
 
             if is_obj_exists(Location, {'id':location_id}):
                 location = Location.objects.get(id=location_id)
             else:
                 return bad_response("Location Does not exist !")
-            print(type(location_id))
-            #creating room type             
-            obj = Room_type.objects.create(name=name, location_id=location)
+            obj = Room_type.objects.create(name=name, location_id=location, color=color)
             data = {"id":1, "name":name}
             return success_response("success", data)
         except Exception as e:
@@ -268,14 +263,17 @@ class Admin_list_view(APIView):
     
     def get(self, request):
         try:
-            # role_id = get_role("admin")
-            objects = User.objects.filter().values().exclude(is_superuser=True)
-            serializer = Admin_list_serializer(objects, many=True)
-            data = serializer.data
-            for x in data:
-                print(x)
-                # location_data = Admin_locations.objects.get(user_id=x['id'])
-                # x.update(location=location_data.location.name,  logo=image_path(location_data.location.logo))
+            data = []
+            objects = User.objects.filter().values().exclude(id=request.user.id)
+            for i in objects:
+                if i['is_superuser']:
+                    i['permission'] = 'super-admin'
+                    data.append(i)
+
+                if HandlePermissions.objects.filter(user_id = i['id']).exists():
+                    permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
+                    i['permission'] = permission['permissionName']
+                    data.append(i)
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -418,7 +416,13 @@ class Rooms_list_view(APIView):
                 return success_response("success", data)
             #get assigned location id of admin
             else:
-                    
+                if PermissionsAccessTo.objects.filter(user_id=request.user.id).values("staffLocation"):
+                    location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('staffLocation')
+                    for room in location:
+                        rooms = Rooms.objects.filter(location_id = room['staffLocation'])
+                        serializer = Rooms_list_serializer(rooms, many=True)
+                        data = serializer.data
+                    return success_response("success", data)
                 location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('roomLocation_id')
                 for room in location:
                     rooms = Rooms.objects.filter(location_id = room['roomLocation_id'])
@@ -683,21 +687,43 @@ class Enable_user_view(APIView):
 class Assign_patient_view(APIView):
     def post(self, request):
         try:
-            fields = ['room_id', 'appointmentType', 'visitType']
+            fields = ['room_id', 'bookingType']
             payload = request.data
-
-            # for key in fields:
-            #     if not key in payload or str(payload[key]).strip() == '':
-            #         return bad_response(key + " is required")
+            print(request.user)
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key + " is required")
             locationCheck = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('staffLocation')[0]
             payload['location_id'] = locationCheck['staffLocation']
             payload['patient_id'] = Genrate_id()
-            
             print(payload)
-            return success_response("success")
+            serializer = AssignPatientSerializer(data=payload)
+            if serializer.is_valid():
+                serializer.save()
+                data = serializer.data
+            return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class AddVisitType_View(APIView):
+    def post (self, request):
+        try:
+            fields = ['patient_id', 'visitType']
+            payload = request.data
+            print(request.user)
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key + " is required")
+            serializer = CreateVisitTypeSerializer(data=payload)
+            if serializer.is_valid():
+                serializer.save()
+                data = serializer.data
+            return success_response("success", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+    
 ################## Test ##################
 class Test_view(APIView):
 
@@ -709,7 +735,6 @@ class Test_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
 
 def test(request):
     return render(request, 'test.html')

@@ -40,9 +40,11 @@ class Create_admin_serializer(serializers.ModelSerializer):
 
 
 class Admin_list_serializer(serializers.ModelSerializer):
+    permissionName = serializers.CharField(source='permissionName', read_only=True)
+
     class Meta:
         model = User
-        fields = ['id','name','username','email','mobile','is_active','created_at']
+        fields = ['id','name','username','email','mobile','is_active','created_at', 'permissionName']
 
 ################ Staff ################
 class Create_staff_serializer(serializers.ModelSerializer):
@@ -92,7 +94,7 @@ class Types_list_serializer(serializers.ModelSerializer):
     type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = Room_type
-        fields = ['id', 'name','type_name','created_at', 'location_name']
+        fields = ['id', 'name','type_name','created_at', 'location_name', 'color']
 
 ################ Staff ################
 class Staff_list_serializer(serializers.ModelSerializer):
@@ -145,3 +147,22 @@ class PermissionsAccessSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return PermissionsAccessTo.objects.create(**validated_data)
+    
+
+
+class AssignPatientSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = AssignPatient
+        fields = ["room_id", "bookingType", "patient_id", "location_id"]
+
+    def create(self, validated_data):
+        return AssignPatient.objects.create(**validated_data)
+class CreateVisitTypeSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = VisitTypes
+        fields = ["patient_id", "visitType"]
+
+    def create(self, validated_data):
+        return VisitTypes.objects.create(**validated_data)
