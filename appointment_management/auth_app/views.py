@@ -709,11 +709,13 @@ class Assign_patient_view(APIView):
             payload = request.data
             status_Check = CheckInPatient.objects.filter(room_id=payload['room_id']).values('patient_status').last()
             for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key + " is required")
-                if status_Check['patient_status']:
-                    return bad_response("The room is currently assigned.")
-
+                if status_Check:
+                    if not key in payload or str(payload[key]).strip() == '':
+                        return bad_response(key + " is required")
+                    print(status_Check['patient_status'])
+                    if status_Check['patient_status']:
+                        return bad_response("The room is currently assigned.")
+                
             serializer = CheckInPatientSerializer(data=payload)
             if serializer.is_valid():
                 checkSerializer = serializer.save()
