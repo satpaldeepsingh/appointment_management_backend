@@ -49,6 +49,13 @@ class Admin_locations(CommonFields):
     def str__(self):
         return str(self.id)
 
+class Queues(CommonFields):
+    name = models.CharField(max_length=255, null=True, blank=True)
+    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+
+    def str__(self):
+        return str(self.id)
+
 class Room_type(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     location_id = models.ForeignKey(Location, on_delete=models.CASCADE)
@@ -58,30 +65,33 @@ class Room_type(CommonFields):
         return self.name
     
 class Rooms(CommonFields):
-    type = models.ForeignKey(Room_type, on_delete=models.CASCADE)
     location = models.ForeignKey(Location, on_delete=models.CASCADE)
     name = models.CharField(max_length=255, null=True, blank=True)
-    description = models.TextField(null=True, blank=True)
+    queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
     status = models.BooleanField(default=False, null=True, blank=True)
 
     def __str__(self):
         return self.id
+
+class RoomsVisitType(CommonFields):
+    visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
+    roomId = models.ForeignKey(Rooms, on_delete=models.CASCADE)
 
 
 Booking_type = [
     ('in-visit', 'In Visit'),
     ('pre-booked', 'Pre-Booked'),
 ]
-class AssignPatient(CommonFields):
+class CheckInPatient(CommonFields):
+    patient_name = models.CharField(max_length=255)
+    queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
     room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
     bookingType = models.TextField(choices=Booking_type)
-    patient_id = models.CharField(max_length=255, unique=True)
-    total_time = models.TimeField(null=True, blank=True)
-    location_id = models.ForeignKey(Location, on_delete=models.CASCADE)
+    patient_status = models.BooleanField(default=True)
 
 class VisitTypes(CommonFields):
-    patient_id = models.ForeignKey(AssignPatient, on_delete=models.CASCADE)
-    visitType = models.CharField(max_length=255)
+    patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
+    visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
 
