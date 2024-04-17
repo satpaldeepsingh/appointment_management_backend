@@ -424,7 +424,6 @@ class Rooms_list_view(APIView):
     def get(self, request):
         data = []
         try:
-            permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
             if request.user.is_superuser:
                 roomsList = Rooms.objects.filter()
                 serializer = Rooms_list_serializer(roomsList, many=True)
@@ -432,6 +431,7 @@ class Rooms_list_view(APIView):
                 return success_response("success", data)
             #get assigned location id of admin
             else:
+                permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
                 if  permissionCheck['permissionName'] == "staff":
                     location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('staffLocation')
                     for room in location:
