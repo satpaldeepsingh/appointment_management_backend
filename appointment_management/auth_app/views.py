@@ -931,3 +931,67 @@ class CheckOutRoom_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
         
+# class GenrateLocationLink_View(APIView):
+#     permission_classes = [IsAuthenticated]
+
+#     def post(self, request):
+#         try:
+#             fields  = ['location']
+#             payload = request.data
+#             for key in fields:
+#                 if not key in payload or str(payload[key]).strip() == '':
+#                     return bad_response(key + " is required")
+#             payload['refID'] = Genrate_id()
+#             print(payload)
+#         except Exception as e:
+#             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+class GenrateLocationLink_View(APIView):
+    permission_classes = [IsAuthenticated]
+    def post(self, request):
+        try:
+            fields = ['location']
+            payload = request.data
+            checkRefId = Location.objects.filter(id=payload['location']).values('refID')[0]
+            if checkRefId['refID'] != None:
+                return bad_response("This Location already has Link to preview Rooms.")
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key + " is required")
+            payload['refID'] = Genrate_id()
+            Location.objects.filter(id=payload['location']).update(refID=payload['refID'])
+            generated_URL = "http://127.0.0.1:3000/auth/appointments-Overview/"+payload['refID']
+            return success_response("success", {'URL': generated_URL})
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+class GetLocationsRoomList_view(APIView):
+
+    def get(self, request, pk):
+        try:
+            print(pk)
+            # Fetch the user's staff location details
+            location_details = Location.objects.filter(refID=pk).values('id')[0]
+            if location_details['id']:
+                staff_location_id = location_details['id']
+                # Prefetch related rooms data to optimize queries
+                queue_list = Queues.objects.filter(location=staff_location_id)
+                queues_data = []
+                for queue in queue_list:
+                    patients_details = CheckInPatient.objects.filter(queue=queue).values('id', 'patient_name', 'room_id__name','patient_status', 'room_id')
+                    patients_with_visit_types = []
+                    for patient in patients_details:
+                        if patient['patient_status']:
+                            visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
+                            patients_with_visit_types.append({**patient, 'visit_types': visit_types})
+                    queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types})
+
+                return Response({'success': True, 'data': queues_data}, status=status.HTTP_200_OK)
+            else:
+                return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

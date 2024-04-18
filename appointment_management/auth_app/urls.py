@@ -45,7 +45,13 @@ urlpatterns = [
     path('add-visit-type/', AddVisitType.as_view()),
     path('appointments-list/', GetStaffsRoomsList_view.as_view()),
     path('checkout-room/', CheckOutRoom_View.as_view()),
+
+
+    path('generate-location-link/', GenrateLocationLink_View.as_view()),
     
+    path('rooms-details/<str:pk>', GetLocationsRoomList_view.as_view()),
+
+
     # path('test/', Test_view.as_view()),
 
 
