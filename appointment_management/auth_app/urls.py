@@ -20,7 +20,6 @@ urlpatterns = [
 
     path('create-location/', Create_location.as_view()),
     path('location-list/', Location_list_view.as_view()),
-    path('update-location/<int:id>', Update_location_view.as_view()),
 
     path('room-type/', Room_type_view.as_view()),
     path('room-type-list/', Room_type_list_view.as_view()),
@@ -36,6 +35,7 @@ urlpatterns = [
     path('reset-password/', Reset_password_view.as_view()),
     
     path('update-user/<int:id>', Update_user_view.as_view()),
+
     path('disable-user/<int:id>', Disable_user_view.as_view()),
     path('enable-user/<int:id>', Enable_user_view.as_view()),
 
@@ -50,6 +50,38 @@ urlpatterns = [
     path('generate-location-link/', GenrateLocationLink_View.as_view()),
     
     path('rooms-details/<str:pk>', GetLocationsRoomList_view.as_view()),
+
+
+    path('user-details/<int:pk>', getUserDetails_View.as_view()),
+    path('location-detail/<int:pk>', GetLocationDetail_View.as_view()),
+    
+    path('queue-detail/<int:pk>', GetQueueDetail_View.as_view()),
+    path('room-detail/<int:pk>', GetRoomDetail_View.as_view()),
+    
+    
+    path('room-detail/<int:pk>', GetRoomDetail_View.as_view()),
+    path('visitType-detail/<int:pk>', GetVisitTypeDetail_View.as_view()),
+
+    path('update-user-details/<int:pk>', UpdateUser_View.as_view()),
+
+
+    path('update-queue-details/<int:id>', Update_Queue_view.as_view()),
+    path('update-location/<int:id>', Update_location_view.as_view()),
+
+
+    path('update-room/<int:id>', UpdateRoom_view.as_view()),
+    path('delete-user/<int:id>', DeleteUser_View.as_view()),
+
+    path('delete-location/<int:id>', DeleteLocation_View.as_view()),
+    
+    path('delete-queue/<int:id>', DeleteQueue_View.as_view()),
+
+    path('delete-room/<int:id>', DeleteRoom_View.as_view()),
+    path('delete-visit-type/<int:id>', DeleteVisitType_View.as_view()),
+
+    path('update-staff/<int:id>', EditStaffUser_View.as_view()),
+
+
 
 
     # path('test/', Test_view.as_view()),

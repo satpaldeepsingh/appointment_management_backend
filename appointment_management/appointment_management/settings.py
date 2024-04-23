@@ -85,10 +85,12 @@ if HOST == "LOCAL":
         "http://127.0.0.1:8000",
         "http://127.0.0.1:3000",
     ]
+    FRONTEND_URL = "http://127.0.0.1:3000"
+
     BASE_URL = "http://127.0.0.1:8000"
     IMAGE_BASE_URL = "http://127.0.0.1:8000/"
 else:  
-    ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1']
+    ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1', 'myroomflow.com']
     CORS_ALLOWED_ORIGINS = [
         "http://13.60.18.218:8000",
         "http://13.60.18.218",
@@ -97,7 +99,7 @@ else:
         "http://127.0.0.1:3000"
     ]
     BASE_URL = "http://13.60.18.218:8000"
-    IMAGE_BASE_URL = "http://13.60.18.218:8000/"
+    IMAGE_BASE_URL = "http://13.60.18.218:8000/" 
 
 
 ROOT_URLCONF = 'appointment_management.urls'

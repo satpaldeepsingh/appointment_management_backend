@@ -80,8 +80,8 @@ class RoomsVisitType(CommonFields):
 
 
 Booking_type = [
-    ('in-visit', 'In Visit'),
-    ('pre-booked', 'Pre-Booked'),
+    ('add-on', 'Add On'),
+    ('scheduled', 'Scheduled'),
 ]
 class CheckInPatient(CommonFields):
     patient_name = models.CharField(max_length=255)

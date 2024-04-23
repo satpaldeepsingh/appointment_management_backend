@@ -3,7 +3,7 @@ from .helper import *
 import json
 from itertools import zip_longest
 data = {}
-
+from django.views.decorators.csrf import csrf_exempt
 ################## Create ##################
 """ Create SuperAdmin """
 class Create_superadmin(APIView):
@@ -128,14 +128,18 @@ class Create_admin(APIView):
                     if permissions['permission'] == "UserRoomAccess":
                         superPayload['to_manageUser'] = True
                         superPayload['to_manageRooms'] = True
+                    if permissions['permission'] == "staff":
+                        superPayload['to_manageUser'] = False
+                        superPayload['to_manageRooms'] = False
                     permissionsSub = HandlePermissionsSerializer(data=superPayload)
                     if permissionsSub.is_valid():
                         permissions_Ins = permissionsSub.save()
                         permissionLocationAccess = {}
                         user_locations = locations['userLocation']
                         room_locations = locations['roomLocation']
-                        for user_loc, room_loc in zip_longest(user_locations, room_locations, fillvalue=None):
-                            permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc}
+                        staff_locations = locations['staffLocation']
+                        for user_loc, room_loc, staff_loc in zip_longest(user_locations, room_locations, staff_locations, fillvalue=None):
+                            permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc, 'staffLocation': staff_loc}
                             permissionLocationAccess['user_id'] = user_instance.id  
                             permissionLocationAccess['perm_id'] = permissions_Ins.id
                             addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
@@ -572,81 +576,7 @@ class Reset_password_view(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
 ################## Update ##################
-""" Update User """
-class Update_user_view(APIView):
 
-    def patch(self, request, id):
-        try:
-            if not is_obj_exists(User, {'id':id}):
-                return not_found_response("User does not exists!")
-            if is_obj_exists(User, {'id':id, 'is_active':False}):
-                return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")    
-
-            obj = User.objects.get(id=id)        
-            serializer =  Update_user_serializer(obj, data=request.data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                return success_response("success", serializer.data)
-            for k, v in serializer.errors.items():
-                return bad_response(message=str(v[0]))        
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-""" Update Location """
-class Update_location_view(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def patch(self, request, id):
-        try:
-            if not is_obj_exists(Location, {'id':id}):
-                return not_found_response("Location does not exists!")
-            
-            #checking is user is superadmin
-            if request.user.role.name != "superadmin":
-                return bad_response("You don't have Permission to create new location.")
-            
-            obj = Location.objects.get(id=id)        
-            serializer = Update_location_serializer(obj, data=request.data, partial=True)
-            if serializer.is_valid():
-                serializer.save()
-                data = serializer.data
-                data['logo'] = image_path(serializer.data['logo'])
-                return success_response("success", data)
-            for k, v in serializer.errors.items():
-                return bad_response(message=str(v[0]))        
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-""" Update Room Type """
-class Update_room_type_view(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def patch(self, request, id):
-        try:
-            name = request.data.get('name')
-
-            if not is_obj_exists(Room_type, {'id':id}):
-                return not_found_response("Room type does not exists!")
-            
-            #checking is user is superadmin
-            if request.user.role.name != "superadmin" and request.user.role.name != "admin":
-                return bad_response("You don't have Permission to create new location.")
-            
-            if is_obj_exists(Room_type, {'name':name}):
-                return bad_response("Room type already exists!")
-            obj = Room_type.objects.get(id=id)        
-            serializer = Update_room_type_serializer(obj, data=request.data, partial=True)
-            if serializer.is_valid():
-                serializer.save()                
-                return success_response("success", serializer.data)
-            for k, v in serializer.errors.items():
-                return bad_response(message=str(v[0]))        
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
 """ Update Room """
 class Update_room_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -769,23 +699,22 @@ class QueuesList_View(APIView):
                 return success_response("success", data)
             else:
                 dataCheck =  HandlePermissions.objects.filter(user_id=request.user.id).values()[0]
-                print(dataCheck)
                 if dataCheck['permissionName'] == 'staff':
                     Loca_tionStaff = PermissionsAccessTo.objects.filter(user_id=request.user.id).values("staffLocation")
                     for que in Loca_tionStaff:
                         queuesList = Queues.objects.filter(location=que['staffLocation'])
-                        print(queuesList)
                         serializer = QueueList_serializer(queuesList, many=True)
                         data = serializer.data
                         return success_response("success", data)
                 if dataCheck['permissionName'] == 'roomAccess' or dataCheck['permissionName'] == 'UserRoomAccess': 
                     Loca_tionStaff = PermissionsAccessTo.objects.filter(user_id=request.user.id).values("roomLocation")
+                    response = []
                     for que in Loca_tionStaff:
                         queuesList = Queues.objects.filter(location=que['roomLocation'])
-                        print(queuesList)
                         serializer = QueueList_serializer(queuesList, many=True)
                         data = serializer.data
-                        return success_response("success", data)
+                        response.extend(data)
+                    return success_response("success", response)
                 else:
                     return bad_response("You are not allowed.")
 
@@ -908,9 +837,6 @@ class AddVisitType(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-def test(request):
-    return render(request, 'test.html')
-
 class CheckOutRoom_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -930,26 +856,10 @@ class CheckOutRoom_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-        
-# class GenrateLocationLink_View(APIView):
-#     permission_classes = [IsAuthenticated]
-
-#     def post(self, request):
-#         try:
-#             fields  = ['location']
-#             payload = request.data
-#             for key in fields:
-#                 if not key in payload or str(payload[key]).strip() == '':
-#                     return bad_response(key + " is required")
-#             payload['refID'] = Genrate_id()
-#             print(payload)
-#         except Exception as e:
-#             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
 
 class GenrateLocationLink_View(APIView):
     permission_classes = [IsAuthenticated]
+
     def post(self, request):
         try:
             fields = ['location']
@@ -995,3 +905,384 @@ class GetLocationsRoomList_view(APIView):
                 return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+class getUserDetails_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            userDetail = User.objects.filter(id=pk).values()[0]
+            permission = HandlePermissions.objects.filter(user_id=pk).values('permissionName')[0]
+            userDetail['permissionName'] = permission['permissionName']
+            if userDetail['permissionName'] == 'staff':
+                locations = PermissionsAccessTo.objects.filter(user_id=pk).values('staffLocation', 'staffLocation__name')[0]
+                userDetail['locations'] = [locations]
+            elif userDetail['permissionName'] == 'userAccess':
+                locations = PermissionsAccessTo.objects.filter(user_id=pk).values('userLocation', 'userLocation__name')
+                userDetail['locations'] = locations
+            elif userDetail['permissionName'] == 'roomAccess':
+                locations = PermissionsAccessTo.objects.filter(user_id=pk).values('roomLocation', 'roomLocation__name')
+                userDetail['locations'] = locations
+            elif userDetail['permissionName'] == 'UserRoomAccess':
+                UserLocations = PermissionsAccessTo.objects.filter(user_id=pk).values('userLocation', 'userLocation__name')
+                RoomLocations = PermissionsAccessTo.objects.filter(user_id=pk).values('roomLocation', 'roomLocation__name')
+                userDetail['locations'] = {"UserLocations":UserLocations, "RoomLocations":RoomLocations}
+            else:
+                return bad_response("Server Issue !")
+            return success_response("success", data=userDetail)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class UpdateUserDetails(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            print()
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class GetLocationDetail_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            getLocation = Location.objects.filter(pk=pk).values()[0]
+            getLocation['logo'] = image_path(getLocation['logo'])
+            return success_response("success", data=getLocation)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class GetQueueDetail_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            getQueue = Queues.objects.filter(pk=pk).values()[0]
+            return success_response("success", data=getQueue)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class GetRoomDetail_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            getRoom = Rooms.objects.filter(pk=pk).values()[0]
+            visitTypes = RoomsVisitType.objects.filter(roomId= getRoom['id']).values('visitType_id')
+            # for data in visitTypes:
+            getRoom['type_id'] = [visitTypes]
+            return success_response("success", data=getRoom)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class GetVisitTypeDetail_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            getRoomTypes = Room_type.objects.filter(pk=pk).values('name', 'color', 'location_id_id__name', 'location_id_id')[0]
+            return success_response("success", data=getRoomTypes)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+class UpdateUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            print()
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+""" Update Room Type """
+class Update_room_type_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            name = request.data.get('name')
+            location = request.data.get('location_id')
+            color = request.data.get('color')
+
+            if not is_obj_exists(Room_type, {'id':id}):
+                return not_found_response("Room type does not exists!")
+            
+            obj = Room_type.objects.get(id=id)        
+            serializer = Update_room_type_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()                
+                return success_response("success", serializer.data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+""" Update Room Type """
+class Update_Queue_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            name = request.data.get('name')
+            location = request.data.get('location_id')
+
+            if not is_obj_exists(Queues, {'id':id}):
+                return not_found_response("Room type does not exists!")
+            
+            obj = Queues.objects.get(id=id)        
+            serializer = UpdateQueue_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()                
+                return success_response("success", serializer.data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+""" Update Location """
+class Update_location_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            if not is_obj_exists(Location, {'id':id}):
+                return not_found_response("Location does not exists!")
+
+
+            obj = Location.objects.get(id=id)
+            name = request.data.get('name')
+            address = request.data.get('address')
+            logo = request.data.get('logo')
+            if logo is None or logo == '':
+                Location.objects.filter(id=id).update(name=name, address=address)
+                return success_response("success")
+            else:
+                
+                serializer = Update_location_serializer(obj, data=request.data, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    data = serializer.data
+ 
+                return success_response("success", data)      
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+""" Update Location """
+class UpdateRoom_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            if not is_obj_exists(Rooms, {'id':id}):
+                return not_found_response("Room does not exists!")
+
+            
+            obj = Rooms.objects.get(id=id)        
+            serializer = Update_room_serializer(obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                room_instance = serializer.save()
+                types = request.data.get('type_id')
+                RoomsVisitType.objects.filter(roomId =room_instance.id).delete()
+                type_ids = request.data.get('type_id')
+                if type_ids:
+                    for type_id in type_ids:
+                        set_new_payload = {'visitType': type_id, 'roomId': room_instance.id}
+                        new_serializer = CreateRoomVisitTypes_serializer(data=set_new_payload)
+                        if new_serializer.is_valid():
+                            new_serializer.save()
+                    return success_response("success", data)
+                else:
+                        return success_response("success", data)
+            for k, v in serializer.errors.items():
+                return bad_response(message=str(v[0]))        
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+""" Update User """
+class Update_user_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            # Check if the user with the provided ID exists
+            user_obj = User.objects.filter(id=id).first()
+            if not user_obj:
+                return not_found_response("User does not exist!")
+            
+            # Check if the user's account access is not restricted
+            if not user_obj.is_active:
+                return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")
+
+            # Extract permissions and locations from request data
+            permissions = json.loads(request.data.get('permission'))
+            locations = json.loads(request.data.get('locations'))
+
+            # Update user data using serializer
+            serializer = Update_user_serializer(user_obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                user_instance = serializer.save()
+                HandlePermissions.objects.filter(user_id=user_instance.id).delete()
+                PermissionsAccessTo.objects.filter(user_id=user_instance.id).delete()
+                # Handle permissions based on the provided permission type
+                if permissions['permission'] == "superadmin":
+                    user_instance.is_superuser = True
+                    user_instance.save()
+                    return success_response("User updated successfully !!")
+                else:
+                    superPayload = {
+                        'permissionName': permissions['permission'],
+                        'user_id': user_instance.id,
+                        'is_superuser': False
+                    }
+                    if permissions['permission'] == "userAccess":
+                        superPayload['to_manageUser'] = True
+                        superPayload['to_manageRooms'] = False
+                    elif permissions['permission'] == "roomAccess":
+                        superPayload['to_manageUser'] = False
+                        superPayload['to_manageRooms'] = True
+                    elif permissions['permission'] == "UserRoomAccess":
+                        superPayload['to_manageUser'] = True
+                        superPayload['to_manageRooms'] = True
+                    elif permissions['permission'] == "staff":
+                        superPayload['to_manageUser'] = False
+                        superPayload['to_manageRooms'] = False
+
+                    permissionsSub = UpdatePermissionsSerializer(data=superPayload)
+                    if permissionsSub.is_valid():
+                        permissions_Ins = permissionsSub.save()
+                        permissionLocationAccess = {}
+                        user_locations = locations['userLocation']
+                        room_locations = locations['roomLocation']
+                        staff_locations = locations['staffLocation']
+                        for user_loc, room_loc, staff_loc in zip_longest(user_locations, room_locations, staff_locations, fillvalue=None):
+                            permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc, 'staffLocation': staff_loc}
+                            permissionLocationAccess['user_id'] = user_instance.id  
+                            permissionLocationAccess['perm_id'] = permissions_Ins.id
+                            addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
+                            if addAccess.is_valid():
+                                addAccess.save()
+
+                                return success_response("User updated successfully !!")
+            else:
+                return bad_response(serializer.errors)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
+ 
+
+class DeleteUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(request.user.id)
+            User.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class DeleteLocation_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(request.user.id)
+            Location.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class DeleteQueue_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(request.user.id)
+            Queues.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class DeleteRoom_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(request.user.id)
+            Rooms.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class DeleteVisitType_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(request.user.id)
+            Room_type.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class EditStaffUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, id):
+        try:
+            # Check if the user with the provided ID exists
+            user_obj = User.objects.filter(id=id).first()
+            if not user_obj:
+                return not_found_response("User does not exist!")
+            
+            # Check if the user's account access is not restricted
+            if not user_obj.is_active:
+                return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")
+
+            location = request.data.get('location')
+
+            # Update user data using serializer
+            serializer = Update_user_serializer(user_obj, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                PermissionsAccessTo.objects.filter(user_id=id).update(staffLocation = location)
+
+                return success_response("User updated successfully !!")
+            else:
+                return bad_response(serializer.errors)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
+ 
+
+

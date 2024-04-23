@@ -127,22 +127,23 @@ class Staff_list_serializer(serializers.ModelSerializer):
 class Update_user_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id','username','name','email','mobile']
+        fields = ['id','name','email','mobile']
 
 class Update_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
-        fields = ['id','name','address','logo']
+        fields = ['id','name','address', 'logo']
+
 
 class Update_room_type_serializer(serializers.ModelSerializer):
     class Meta:
         model = Room_type
-        fields = ['id','name']
+        fields = ['id','name', 'location_id', 'color']
 
 class Update_room_serializer(serializers.ModelSerializer):
     class Meta:
         model = Rooms
-        fields = ['id','name','description']
+        fields = ['id','name', 'location', 'queue']
 
 class Profile_serializer(serializers.ModelSerializer):
     role = serializers.CharField(source='role.name', read_only=True)  
@@ -213,3 +214,30 @@ class RoomTypesList_Serializer(serializers.ModelSerializer):
         model = RoomsVisitType
 
         fields = ["visitType", "roomId", "name", "id"]
+
+
+class UpdateQueue_serializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Queues
+
+        fields = ['name','location']
+
+
+class UpdatePermissionsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model= HandlePermissions
+        fields= ["permissionName", "user_id", "is_superuser", "to_manageUser", "to_manageRooms"]
+
+    def patch(self, validated_data):
+        return HandlePermissions.objects.update(**validated_data)
+
+
+class PermissionsAccessSerializer(serializers.ModelSerializer):
+    class Meta:
+        model= PermissionsAccessTo
+        fields= ["user_id", "roomLocation", "userLocation","staffLocation","perm_id"]
+
+    def patch(self, validated_data):
+        return PermissionsAccessTo.objects.update(**validated_data)
+
