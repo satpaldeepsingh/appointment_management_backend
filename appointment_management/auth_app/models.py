@@ -4,6 +4,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _  
 from .manager import CustomUserManager
 from django.conf import settings
+from datetime import datetime
 
 class CommonFields(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -93,8 +94,14 @@ class CheckInPatient(CommonFields):
 class VisitTypes(CommonFields):
     patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
     visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
-    start_time = models.TimeField(null=True, blank=True)
-    end_time = models.TimeField(null=True, blank=True)
+    start_time = models.TimeField(default=datetime.now().time())
+    end_time = models.TimeField(default="00:00:00")
+
+class WaitingList(CommonFields):
+    patient_name = models.CharField(max_length=255)
+    queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
+    bookingType = models.TextField(choices=Booking_type)
+    visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
 
 class HandlePermissions(CommonFields):
     permissionName = models.CharField(max_length=255)

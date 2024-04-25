@@ -5,81 +5,96 @@ from . import views
 from django.urls import re_path
 
 urlpatterns = [
-    path('create-superadmin/', Create_superadmin.as_view()),
+      
+    # Baisc Global 
     path('login/', Login_view.as_view()),
+    path('create-superadmin/', Create_superadmin.as_view()),
+    path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
+    path('reset-password/', Reset_password_view.as_view()),
 
+
+    #  Create 
     path('create-admin/', Create_admin.as_view()),
-    path('admin-list/', Admin_list_view.as_view()),
-  
     path('create-staff/', Create_staff.as_view()),
-    path('staff-list/', Staff_list_view.as_view()),
-
-    path('create-queue/', createQueueView.as_view()),
-    path('queues-list/', QueuesList_View.as_view()),
-    path('queues-list/<int:pk>', LocationQueueList_View.as_view()),
-
     path('create-location/', Create_location.as_view()),
-    path('location-list/', Location_list_view.as_view()),
-
+    path('create-queue/', createQueueView.as_view()),
     path('room-type/', Room_type_view.as_view()),
+    path('create-room/', Create_room_view.as_view()),
+    path('assign-patient/', Assign_patient_view.as_view()),
+    path('add-visit-type/', AddVisitType.as_view()),
+    path('profile/', Profile_view.as_view()),
+    path('checkout-room/', CheckOutRoom_View.as_view()),
+    path('generate-location-link/', GenrateLocationLink_View.as_view()),
+    path('add-waiting-people/', AssignWaiting_person.as_view()),
+    path('move-room/', MovePatientsRoom_View.as_view()),
+
+    #  GET 
+    path('admin-list/', Admin_list_view.as_view()),
+    path('staff-list/', Staff_list_view.as_view()),
+    path('queues-list/', QueuesList_View.as_view()),
+    path('location-list/', Location_list_view.as_view()),
     path('room-type-list/', Room_type_list_view.as_view()),
+    path('rooms-list/', Rooms_list_view.as_view()),
+    path('appointments-list/', GetStaffsRoomsList_view.as_view()),
+
+
+
+    # GET ON PK 
+    path('queues-list/<int:pk>', LocationQueueList_View.as_view()),
     path('visit-type/<int:pk>', RoomTypesList_view.as_view()),
     path('location-types/<int:pk>', LocationVisitType_View.as_view()),
     path('update-room-type/<int:id>', Update_room_type_view.as_view()),
-
-    path('create-room/', Create_room_view.as_view()),
-    path('rooms-list/', Rooms_list_view.as_view()),
     path('room-list/<int:pk>', QueueRoomList_view.as_view()),
-
-    path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
-    path('reset-password/', Reset_password_view.as_view()),
-    
-    path('update-user/<int:id>', Update_user_view.as_view()),
-
-    path('disable-user/<int:id>', Disable_user_view.as_view()),
-    path('enable-user/<int:id>', Enable_user_view.as_view()),
-
-    path('profile/', Profile_view.as_view()),
-
-    path('assign-patient/', Assign_patient_view.as_view()),
-    path('add-visit-type/', AddVisitType.as_view()),
-    path('appointments-list/', GetStaffsRoomsList_view.as_view()),
-    path('checkout-room/', CheckOutRoom_View.as_view()),
-
-
-    path('generate-location-link/', GenrateLocationLink_View.as_view()),
-    
     path('rooms-details/<str:pk>', GetLocationsRoomList_view.as_view()),
-
-
     path('user-details/<int:pk>', getUserDetails_View.as_view()),
     path('location-detail/<int:pk>', GetLocationDetail_View.as_view()),
-    
     path('queue-detail/<int:pk>', GetQueueDetail_View.as_view()),
     path('room-detail/<int:pk>', GetRoomDetail_View.as_view()),
-    
-    
     path('room-detail/<int:pk>', GetRoomDetail_View.as_view()),
     path('visitType-detail/<int:pk>', GetVisitTypeDetail_View.as_view()),
+    path('queue-rooms/<int:pk>', GetQueueRooms_View.as_view()),
+    path('queue-visit-type/<int:pk>', GetQueueVisitTypes_View.as_view()),
+    
 
+
+    #  UPDATE
+    path('update-user/<int:id>', Update_user_view.as_view()),
     path('update-user-details/<int:pk>', UpdateUser_View.as_view()),
-
-
     path('update-queue-details/<int:id>', Update_Queue_view.as_view()),
     path('update-location/<int:id>', Update_location_view.as_view()),
-
-
     path('update-room/<int:id>', UpdateRoom_view.as_view()),
-    path('delete-user/<int:id>', DeleteUser_View.as_view()),
+    path('update-staff/<int:id>', EditStaffUser_View.as_view()),
 
-    path('delete-location/<int:id>', DeleteLocation_View.as_view()),
     
-    path('delete-queue/<int:id>', DeleteQueue_View.as_view()),
 
+    # DELETE 
+
+    path('delete-user/<int:id>', DeleteUser_View.as_view()),
+    path('delete-location/<int:id>', DeleteLocation_View.as_view()),
+    path('delete-queue/<int:id>', DeleteQueue_View.as_view()),
     path('delete-room/<int:id>', DeleteRoom_View.as_view()),
     path('delete-visit-type/<int:id>', DeleteVisitType_View.as_view()),
 
-    path('update-staff/<int:id>', EditStaffUser_View.as_view()),
+
+    #  Global
+    path('disable-user/<int:id>', Disable_user_view.as_view()),
+    path('enable-user/<int:id>', Enable_user_view.as_view()),
+
+
+
+    
+
+
+    
+    
+    
+
+
+
+
+
+
+
 
 
 

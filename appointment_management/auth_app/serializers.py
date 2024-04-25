@@ -240,4 +240,13 @@ class PermissionsAccessSerializer(serializers.ModelSerializer):
 
     def patch(self, validated_data):
         return PermissionsAccessTo.objects.update(**validated_data)
+    
+class WaitingPatientSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = WaitingList
+        fields = ["patient_name", "queue", "bookingType", "visitType"]
+
+    def create(self, validated_data):
+        return WaitingList.objects.create(**validated_data)
 
