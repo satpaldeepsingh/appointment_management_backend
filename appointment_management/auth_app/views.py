@@ -1345,9 +1345,13 @@ class GetQueueVisitTypes_View(APIView):
 
     def get(self, request, pk):
         try:
-            queue = Queues.objects.filter(id=pk).values('location_id')[0]
-            room_types = Room_type.objects.filter(location_id=queue['location_id']).values()
-            print(room_types)
+            queue = Queues.objects.filter(id=pk).values()[0]
+            rooms = Rooms.objects.filter(queue=queue['id']).values_list('id')
+            roomTypes = RoomsVisitType.objects.filter(roomId__in=rooms).values_list('visitType')
+            room_types = Room_type.objects.filter(id__in=roomTypes).values()
+            
+            print(roomTypes)
+            # print(room_types)
             return success_response("success", room_types)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
