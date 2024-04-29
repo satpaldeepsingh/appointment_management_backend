@@ -54,12 +54,12 @@ urlpatterns = [
     path('visitType-detail/<int:pk>', GetVisitTypeDetail_View.as_view()),
     path('queue-rooms/<int:pk>', GetQueueRooms_View.as_view()),
     path('queue-visit-type/<int:pk>', GetQueueVisitTypes_View.as_view()),
+    path('location-appointments-details/<int:pk>', GetLocationRoom_view.as_view()),
     
 
 
     #  UPDATE
     path('update-user/<int:id>', Update_user_view.as_view()),
-    path('update-user-details/<int:pk>', UpdateUser_View.as_view()),
     path('update-queue-details/<int:id>', Update_Queue_view.as_view()),
     path('update-location/<int:id>', Update_location_view.as_view()),
     path('update-room/<int:id>', UpdateRoom_view.as_view()),

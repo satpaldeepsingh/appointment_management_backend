@@ -358,13 +358,15 @@ class Location_list_view(APIView):
                 if permissionCheck['to_manageRooms'] and permissionCheck['to_manageUser']:
                     locationList1 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo')
                     locationList1 = list(locationList1)
+                    print(locationList1, "++++++++++++++++++")
+
                     for location in locationList1:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
                     locationDict['RoomsPermission'] = locationList1
 
                     locationList2 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo')
                     locationList2 = list(locationList2)
-
+                    print(locationList2, "---------------------")
                     for location in locationList2:
                         location["userLocation_id__logo"] = image_path(location["userLocation_id__logo"])
                     locationDict['UserPermission'] = locationList2
@@ -779,7 +781,6 @@ class RoomTypesList_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class GetStaffsRoomsList_view(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -917,18 +918,18 @@ class getUserDetails_View(APIView):
 
     def get(self, request, pk):
         try:
-            userDetail = User.objects.filter(id=pk).values()[0]
+            userDetail = User.objects.filter(id=pk).values('email', 'is_active', 'is_superuser','mobile', 'name')[0]
             permission = HandlePermissions.objects.filter(user_id=pk).values('permissionName')[0]
             userDetail['permissionName'] = permission['permissionName']
             if userDetail['permissionName'] == 'staff':
                 locations = PermissionsAccessTo.objects.filter(user_id=pk).values('staffLocation', 'staffLocation__name')[0]
-                userDetail['locations'] = [locations]
+                userDetail['locations'] = {"StaffLocations":locations}
             elif userDetail['permissionName'] == 'userAccess':
                 locations = PermissionsAccessTo.objects.filter(user_id=pk).values('userLocation', 'userLocation__name')
-                userDetail['locations'] = locations
+                userDetail['locations'] = {"UserLocations":locations}
             elif userDetail['permissionName'] == 'roomAccess':
                 locations = PermissionsAccessTo.objects.filter(user_id=pk).values('roomLocation', 'roomLocation__name')
-                userDetail['locations'] = locations
+                userDetail['locations'] = {"RoomLocations":locations}
             elif userDetail['permissionName'] == 'UserRoomAccess':
                 UserLocations = PermissionsAccessTo.objects.filter(user_id=pk).values('userLocation', 'userLocation__name')
                 RoomLocations = PermissionsAccessTo.objects.filter(user_id=pk).values('roomLocation', 'roomLocation__name')
@@ -995,17 +996,6 @@ class GetVisitTypeDetail_View(APIView):
         try:
             getRoomTypes = Room_type.objects.filter(pk=pk).values('name', 'color', 'location_id_id__name', 'location_id_id')[0]
             return success_response("success", data=getRoomTypes)
-        except Exception as e:
-            exc_type, exc_obj, exc_tb = sys.exc_info()
-            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-
-class UpdateUser_View(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request, pk):
-        try:
-            print()
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -1186,8 +1176,9 @@ class Update_user_view(APIView):
                             addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
                             if addAccess.is_valid():
                                 addAccess.save()
+                            permissionLocationAccess = {}
 
-                                return success_response("User updated successfully !!")
+                return success_response("User updated successfully !!")
             else:
                 return bad_response(serializer.errors)
         except Exception as e:
@@ -1357,6 +1348,7 @@ class GetQueueVisitTypes_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
+
 class MovePatientsRoom_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1395,3 +1387,26 @@ class MovePatientsRoom_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class GetLocationRoom_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            queue_list = Queues.objects.filter(location=pk)
+            queues_data = []
+            for queue in queue_list:
+                patients_details = CheckInPatient.objects.filter(queue=queue).values('id', 'patient_name', 'room_id__name','patient_status', 'room_id')
+                waitingList = WaitingList.objects.filter(queue=queue.id).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType")
+                patients_with_visit_types = []
+                for patient in patients_details:
+                    if patient['patient_status']:
+                        visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
+                        patients_with_visit_types.append({**patient, 'visit_types': visit_types})
+                queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types, 'waiting': waitingList})
+
+            return Response({'success': True, 'data': queues_data}, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
