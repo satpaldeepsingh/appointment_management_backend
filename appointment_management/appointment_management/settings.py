@@ -96,7 +96,8 @@ else:
         "http://13.60.18.218",
         "http://13.60.18.218:3000",
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "http://myroomflow.com"
     ]
     BASE_URL = "http://13.60.18.218:8000"
     IMAGE_BASE_URL = "http://13.60.18.218:8000/" 
