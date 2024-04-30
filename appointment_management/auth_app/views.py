@@ -326,7 +326,7 @@ class Location_list_view(APIView):
 
         try:
             if request.user.is_superuser:
-                data = Location.objects.all().values('id','name','address','logo')
+                data = Location.objects.all().values('id','name','address','logo', 'time_display')
                 for x in data:
                     x['logo'] = image_path(x['logo'])
                 return success_response("success", data)
@@ -791,6 +791,7 @@ class GetStaffsRoomsList_view(APIView):
             if location_details:
                 staff_location_id = location_details['staffLocation_id']
                 # Prefetch related rooms data to optimize queries
+                time_display = Location.objects.filter(id=staff_location_id).values('time_display')[0]
                 queue_list = Queues.objects.filter(location=staff_location_id)
                 queues_data = []
                 for queue in queue_list:
@@ -803,7 +804,7 @@ class GetStaffsRoomsList_view(APIView):
                             patients_with_visit_types.append({**patient, 'visit_types': visit_types})
                     queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types, 'waiting': waitingList})
 
-                return Response({'success': True, 'data': queues_data}, status=status.HTTP_200_OK)
+                return Response({'success': True, 'data': queues_data, 'time_display': time_display['time_display']}, status=status.HTTP_200_OK)
             else:
                 return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
@@ -1394,6 +1395,7 @@ class GetLocationRoom_view(APIView):
 
     def get(self, request, pk):
         try:
+            time_display = Location.objects.filter(id=pk).values('time_display')[0]
             queue_list = Queues.objects.filter(location=pk)
             queues_data = []
             for queue in queue_list:
@@ -1405,8 +1407,36 @@ class GetLocationRoom_view(APIView):
                         visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
                         patients_with_visit_types.append({**patient, 'visit_types': visit_types})
                 queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types, 'waiting': waitingList})
-
-            return Response({'success': True, 'data': queues_data}, status=status.HTTP_200_OK)
+            return Response({'success': True, 'data': queues_data, 'time_display':time_display['time_display']}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class DisableDisplayTime_View(APIView):
+    # permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            if not is_obj_exists(Location, {'id':pk}):
+                return not_found_response("Location does not exists!")
+            Location.objects.filter(id=pk).update(time_display=False)
+            return success_response("Location disabled successfully.")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+
+class EnableDisplayTime_View(APIView):
+    # permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            if not is_obj_exists(Location, {'id':pk}):
+                return not_found_response("Location does not exists!")
+            Location.objects.filter(id=pk).update(time_display=True)
+            return success_response("Location enabled successfully.")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 

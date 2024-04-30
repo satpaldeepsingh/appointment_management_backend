@@ -39,6 +39,7 @@ class Location(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     address = models.TextField(null=True, blank=True)
     refID = models.CharField(max_length=255,null=True, blank=True)
+    time_display = models.BooleanField(default=True)
     logo = models.ImageField(upload_to='media/location/logo', null=True, blank=True)
 
     def __str__(self):
