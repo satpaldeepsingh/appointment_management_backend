@@ -237,6 +237,12 @@ class Room_type_view(APIView):
             name = request.data.get('name')
             location_id = request.data.get('location_id')
             color = request.data.get('color')
+            threshold_time = request.data.get('threshold_time')
+            additional_visit = request.data.get('additional_visit')
+            print(additional_visit)
+            additionalVisit = False
+            if additional_visit == 'true':
+                additionalVisit = True
             if not name or str(name).strip() == '':
                 return bad_response("Please enter name")
 
@@ -244,7 +250,7 @@ class Room_type_view(APIView):
                 location = Location.objects.get(id=location_id)
             else:
                 return bad_response("Location Does not exist !")
-            obj = Room_type.objects.create(name=name, location_id=location, color=color)
+            obj = Room_type.objects.create(name=name, location_id=location, color=color, threshold_time=threshold_time, additional_visit=additionalVisit)
             data = {"id":1, "name":name}
             return success_response("success", data)
         except Exception as e:
@@ -439,11 +445,11 @@ class Rooms_list_view(APIView):
             else:
                 permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
                 if  permissionCheck['permissionName'] == "staff":
-                    location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('staffLocation')
-                    for room in location:
-                        rooms = Rooms.objects.filter(location = room['staffLocation'])
-                        serializer = Rooms_list_serializer(rooms, many=True)
-                        data = serializer.data
+                    location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('staffLocation', flat=True)
+                    rooms = Rooms.objects.filter(location__in=location)
+                    serializer = Rooms_list_serializer(rooms, many=True)
+                    data = serializer.data
+
                     return success_response("success", data)
                 elif permissionCheck['permissionName'] in ["roomAccess", "UserRoomAccess"]:
                     location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('roomLocation', flat=True)
@@ -639,7 +645,7 @@ class Assign_patient_view(APIView):
         try:
             fields = ["patient_name", "queue", "room_id", "bookingType", "type_id"]
             payload = request.data
-            status_Check = CheckInPatient.objects.filter(room_id=payload['room_id']).values('patient_status').last()
+            status_Check = PatientsRooms.objects.filter(room_id=payload['room_id']).values('patient_status').last()
             for key in fields:
                 if status_Check:
                     if not key in payload or str(payload[key]).strip() == '':
@@ -651,10 +657,20 @@ class Assign_patient_view(APIView):
             serializer = CheckInPatientSerializer(data=payload)
             if serializer.is_valid():
                 checkSerializer = serializer.save()
+                patientRoom = {}
+                patientRoom = {
+                    'patient_id': checkSerializer.id,
+                    'queue': payload["queue"],
+                    'room_id': payload["room_id"],
+                    'bookingType': payload["bookingType"],
+                }
+                Room_serializer = PatientsRoomSerializer(data=patientRoom)
+                if Room_serializer.is_valid():
+                    Room_serializer.save()
                 newPayload = {}
                 newPayload = {
                     'patient_id': checkSerializer.id,
-                    'visitType': payload["type_id"]
+                    'visitType': payload["type_id"],
                 }
                 nested_serializer = CreateVisitTypeSerializer(data=newPayload)
                 if nested_serializer.is_valid():
@@ -788,22 +804,28 @@ class GetStaffsRoomsList_view(APIView):
         try:
             # Fetch the user's staff location details
             location_details = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('staffLocation_id').first()
+            queues_data = []
+
             if location_details:
                 staff_location_id = location_details['staffLocation_id']
-                # Prefetch related rooms data to optimize queries
                 time_display = Location.objects.filter(id=staff_location_id).values('time_display')[0]
                 queue_list = Queues.objects.filter(location=staff_location_id)
-                queues_data = []
-                for queue in queue_list:
-                    patients_details = CheckInPatient.objects.filter(queue=queue).values('id', 'patient_name', 'room_id__name','patient_status', 'room_id')
-                    waitingList = WaitingList.objects.filter(queue=queue.id).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType")
-                    patients_with_visit_types = []
-                    for patient in patients_details:
-                        if patient['patient_status']:
-                            visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
-                            patients_with_visit_types.append({**patient, 'visit_types': visit_types})
-                    queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types, 'waiting': waitingList})
+                patients_with_visit_types2 = []
+                for data in queue_list:
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name")
+                    waitingList = WaitingList.objects.filter(queue=data.id).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType")
+                    queue_ids = set()
+                    for patient in patients_active:
+                        if patient['patient_status'] == True:
+                            # current_queue_id = patient['queue_id']
+                            # # if current_queue_id in queue_ids:
+                            # print(current_queue_id)
+                            patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
+                            visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
+                            patients_with_visit_types2.append({**patient, **patients_details, 'visit_types': visit_types})
 
+                    queues_data.append({'queue_name': data.name, 'patients': patients_with_visit_types2, 'waiting': waitingList})
+                    patients_with_visit_types2 = []
                 return Response({'success': True, 'data': queues_data, 'time_display': time_display['time_display']}, status=status.HTTP_200_OK)
             else:
                 return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)
@@ -813,29 +835,46 @@ class GetStaffsRoomsList_view(APIView):
 
 class AddVisitType(APIView):
     permission_classes = [IsAuthenticated]
-    def post(self, request):
+    def post(self, request, pk):
         try:
-            fields = ['patient_id','visitType']
-            payload = request.data
-            for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key + " is required")
-            chekcPattientStatus = CheckInPatient.objects.filter(id=payload['patient_id']).values('patient_status')[0]
-            if not chekcPattientStatus['patient_status']:
-                return bad_response("Please Assign First")
-            if chekcPattientStatus['patient_status'] and VisitTypes.objects.filter(patient_id=payload['patient_id'], visitType=payload['visitType']).exists():
-                return bad_response("The type already exists.")
-            else:
-                # else:
-                checkLength = VisitTypes.objects.filter(patient_id=payload['patient_id']).values()
-                if checkLength.count() <3:
-                    serializer = CreateVisitTypeSerializer(data=payload)
-                    if serializer.is_valid():
-                        typeData = serializer.save()
-                        # data['_id'] = typeData.id
-                        return success_response("success", {'idx': typeData.id})
+            if CheckInPatient.objects.filter(id=pk).exists():
+                print('yes')
+                fields = ["patient_name", "bookingType", "queue", "room_id", "type_id"]
+                payload = request.data
+                for key in fields:
+                    if not key in payload or str(payload[key]).strip() == '':
+                        return bad_response(key + " is required")
+                chekcPattientStatus = PatientsRooms.objects.filter(patient_id=pk).values('patient_status')[0]
+                if not chekcPattientStatus['patient_status']:
+                    return bad_response("The patient is not longer active.")
+                if chekcPattientStatus['patient_status'] and VisitTypes.objects.filter(patient_id=pk, visitType=payload['type_id']).exists():
+                    return bad_response("The type already exists.")
                 else:
-                    return bad_response("You can only add 3 Visit types per Appointment.")
+                    # else:
+                    checkLength = VisitTypes.objects.filter(patient_id=pk).values()
+                    if checkLength.count() <3:
+                        patientRoom = {
+                            'patient_id': pk,
+                            'queue': payload["queue"],
+                            'room_id': payload["room_id"],
+                            'bookingType': payload["bookingType"],
+                        }
+                        Room_serializer = PatientsRoomSerializer(data=patientRoom)
+                        if Room_serializer.is_valid():
+                            Room_serializer.save()
+                        newPayload = {}
+                        newPayload = {
+                            'patient_id': pk,
+                            'visitType': payload["type_id"],
+                        }
+                        nested_serializer = CreateVisitTypeSerializer(data=newPayload)
+                        if nested_serializer.is_valid():
+                            visitData = nested_serializer.save()
+                            return success_response("success", {'idx': visitData.id})
+                    else:
+                        return bad_response("You can only add 3 Visit types per Appointment.")
+            else:
+                return bad_response("The room is not longer active.")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -846,17 +885,18 @@ class CheckOutRoom_View(APIView):
     def post(self, request):
         try:
             room_id = request.data.get('room_id')
+
             if not is_obj_exists(Rooms, {'id':room_id}):
                 return not_found_response("User does not exists!")
             check = Rooms.objects.filter(id=room_id).values('status')[0]
-            check2 = CheckInPatient.objects.filter(room_id=room_id, patient_status=1).values('patient_status').last()
+            check2 = PatientsRooms.objects.filter(room_id=room_id, patient_status=1).values('patient_status').last()
             if check['status']:
                 Rooms.objects.filter(id=room_id).update(status=0)
             if check2['patient_status']:
-                getID = CheckInPatient.objects.filter(room_id=room_id, patient_status=1).values('id')[0]
+                getID = PatientsRooms.objects.filter(room_id=room_id, patient_status=1).values('id')[0]
                 VisitTypes.objects.filter(patient_id=getID['id']).update(end_time=datetime.now())
 
-                CheckInPatient.objects.filter(room_id=room_id).update(patient_status=0)
+                PatientsRooms.objects.filter(room_id=room_id).update(patient_status=0)
                 return success_response("Check Out Successfully !!")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -995,7 +1035,7 @@ class GetVisitTypeDetail_View(APIView):
 
     def get(self, request, pk):
         try:
-            getRoomTypes = Room_type.objects.filter(pk=pk).values('name', 'color', 'location_id_id__name', 'location_id_id')[0]
+            getRoomTypes = Room_type.objects.filter(pk=pk).values('name', 'color', 'location_id_id__name', 'location_id_id', 'threshold_time', 'additional_visit')[0]
             return success_response("success", data=getRoomTypes)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -1365,19 +1405,25 @@ class MovePatientsRoom_View(APIView):
             waiting = WaitingList.objects.filter(id=payload['waiting_id']).values()[0]
             new_payload = {}
             new_payload['patient_name'] = waiting['patient_name']
-            new_payload['queue'] = waiting['queue_id']
-            new_payload['bookingType'] = waiting['bookingType']
-            new_payload['room_id'] = payload['room_id']
             print(new_payload)
             serializer = CheckInPatientSerializer(data=new_payload)
             if serializer.is_valid():
                 checkSerializer = serializer.save()
+                patientRoom = {}
+                patientRoom = {
+                    'patient_id': checkSerializer.id,
+                    'queue': waiting["queue_id"],
+                    'room_id': payload["room_id"],
+                    'bookingType': waiting  ["bookingType"],
+                }
+                Room_serializer = PatientsRoomSerializer(data=patientRoom)
+                if Room_serializer.is_valid():
+                    Room_serializer.save()
                 newPayload = {}
                 newPayload = {
                     'patient_id': checkSerializer.id,
                     'visitType': waiting['visitType_id']
                 }
-                print("here, ======================")
                 nested_serializer = CreateVisitTypeSerializer(data=newPayload)
                 if nested_serializer.is_valid():
                     visitData = nested_serializer.save()
@@ -1395,19 +1441,23 @@ class GetLocationRoom_view(APIView):
 
     def get(self, request, pk):
         try:
+            queues_data = []
             time_display = Location.objects.filter(id=pk).values('time_display')[0]
             queue_list = Queues.objects.filter(location=pk)
-            queues_data = []
-            for queue in queue_list:
-                patients_details = CheckInPatient.objects.filter(queue=queue).values('id', 'patient_name', 'room_id__name','patient_status', 'room_id')
-                waitingList = WaitingList.objects.filter(queue=queue.id).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType")
-                patients_with_visit_types = []
-                for patient in patients_details:
+            patients_active = PatientsRooms.objects.filter(queue__in=queue_list).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id_id")
+            patients_with_visit_types2 = []
+            for data in queue_list:
+                patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id_id", "patient_id_id__patient_name", "room_id__name")
+                waitingList = WaitingList.objects.filter(queue=data.id).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType")
+                for patient in patients_active:
                     if patient['patient_status']:
-                        visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
-                        patients_with_visit_types.append({**patient, 'visit_types': visit_types})
-                queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types, 'waiting': waitingList})
-            return Response({'success': True, 'data': queues_data, 'time_display':time_display['time_display']}, status=status.HTTP_200_OK)
+                        patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
+                        visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
+                        patients_with_visit_types2.append({**patient, **patients_details, 'visit_types': visit_types})
+
+                queues_data.append({'queue_name': data.name, 'patients': patients_with_visit_types2, 'waiting': waitingList})
+                patients_with_visit_types2 = []
+            return Response({'success': True, 'data': queues_data, 'time_display': time_display['time_display']}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -1439,4 +1489,36 @@ class EnableDisplayTime_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class CheckAdditionalVisit_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            status_check = False
+            room_id = request.data.get('room_id')
+            check = CheckInPatient.objects.filter(room_id=room_id, patient_status=1).values()[0]
+            visit_types = VisitTypes.objects.filter(patient_id=check['id']).values()
+            for data in visit_types:
+                status = Room_type.objects.filter(id=data['visitType_id']).values('additional_visit')[0]
+                if status['additional_visit']:
+                    status_check=True
+            return success_response(status_check)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class GetPatientDetials_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            patient = CheckInPatient.objects.filter(id=pk).values()[0]
+            return success_response({"data":patient})
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
 

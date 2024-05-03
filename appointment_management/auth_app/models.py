@@ -63,7 +63,8 @@ class Room_type(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     location_id = models.ForeignKey(Location, on_delete=models.CASCADE)
     color = models.CharField(max_length=255)
-
+    threshold_time = models.CharField(max_length=255)
+    additional_visit = models.BooleanField(default=False)
     def __str__(self):
         return self.name
     
@@ -87,11 +88,15 @@ Booking_type = [
 ]
 class CheckInPatient(CommonFields):
     patient_name = models.CharField(max_length=255)
+
+
+class PatientsRooms(CommonFields):
+    patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
     queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
     room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
     bookingType = models.TextField(choices=Booking_type)
     patient_status = models.BooleanField(default=True)
-
+    
 class VisitTypes(CommonFields):
     patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
     visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)

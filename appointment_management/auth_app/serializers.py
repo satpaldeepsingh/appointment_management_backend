@@ -114,7 +114,7 @@ class Types_list_serializer(serializers.ModelSerializer):
     type_name = serializers.CharField(source='type.name', read_only=True)  
     class Meta:
         model = Room_type
-        fields = ['id', 'name','type_name','created_at', 'location_name', 'color']
+        fields = ['id', 'name','type_name','created_at', 'location_name', 'color', 'threshold_time', 'additional_visit']
 
 ################ Staff ################
 class Staff_list_serializer(serializers.ModelSerializer):
@@ -175,10 +175,20 @@ class CheckInPatientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CheckInPatient
-        fields = ["patient_name", "queue", "room_id", "bookingType"]
+        fields = ["patient_name"]
 
     def create(self, validated_data):
         return CheckInPatient.objects.create(**validated_data)
+
+
+class PatientsRoomSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = PatientsRooms
+        fields = ["patient_id", "queue", "room_id", "bookingType"]
+
+    def create(self, validated_data):
+        return PatientsRooms.objects.create(**validated_data)
 class CreateVisitTypeSerializer(serializers.ModelSerializer):
     
     class Meta:

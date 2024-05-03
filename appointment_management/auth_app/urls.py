@@ -21,13 +21,13 @@ urlpatterns = [
     path('room-type/', Room_type_view.as_view()),
     path('create-room/', Create_room_view.as_view()),
     path('assign-patient/', Assign_patient_view.as_view()),
-    path('add-visit-type/', AddVisitType.as_view()),
+    path('add-visit-type/<int:pk>', AddVisitType.as_view()),
     path('profile/', Profile_view.as_view()),
     path('checkout-room/', CheckOutRoom_View.as_view()),
     path('generate-location-link/', GenrateLocationLink_View.as_view()),
     path('add-waiting-people/', AssignWaiting_person.as_view()),
     path('move-room/', MovePatientsRoom_View.as_view()),
-
+    path('check-additional-visit/', CheckAdditionalVisit_View.as_view()),
     #  GET 
     path('admin-list/', Admin_list_view.as_view()),
     path('staff-list/', Staff_list_view.as_view()),
@@ -55,6 +55,7 @@ urlpatterns = [
     path('queue-rooms/<int:pk>', GetQueueRooms_View.as_view()),
     path('queue-visit-type/<int:pk>', GetQueueVisitTypes_View.as_view()),
     path('location-appointments-details/<int:pk>', GetLocationRoom_view.as_view()),
+    path('get-patient-details/<int:pk>', GetPatientDetials_View.as_view()),
     
 
 
