@@ -105,7 +105,7 @@ class Rooms_list_serializer(serializers.ModelSerializer):
     Queue_name = serializers.CharField(source='queue.name', read_only=True)
     class Meta:
         model = Rooms
-        fields = ['id', 'name','created_at', 'location_name', 'Queue_name', 'status']
+        fields = ['id', 'name','created_at', 'location_name', 'Queue_name', 'status', 'queue', 'location']
 
 
 
@@ -138,7 +138,7 @@ class Update_location_serializer(serializers.ModelSerializer):
 class Update_room_type_serializer(serializers.ModelSerializer):
     class Meta:
         model = Room_type
-        fields = ['id','name', 'location_id', 'color']
+        fields = ['id','name', 'location_id', 'color', 'threshold_time', 'additional_visit']
 
 class Update_room_serializer(serializers.ModelSerializer):
     class Meta:
@@ -185,10 +185,12 @@ class PatientsRoomSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PatientsRooms
-        fields = ["patient_id", "queue", "room_id", "bookingType"]
+        fields = ["patient_id", "queue", "room_id", "bookingType", "ref_id", "ref_status"]
 
     def create(self, validated_data):
         return PatientsRooms.objects.create(**validated_data)
+    
+
 class CreateVisitTypeSerializer(serializers.ModelSerializer):
     
     class Meta:
@@ -255,7 +257,7 @@ class WaitingPatientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WaitingList
-        fields = ["patient_name", "queue", "bookingType", "visitType"]
+        fields = ["patient_name", "queue", "bookingType", "visitType", "ref_id", "ref_status"]
 
     def create(self, validated_data):
         return WaitingList.objects.create(**validated_data)

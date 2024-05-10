@@ -40,6 +40,7 @@ class Location(CommonFields):
     address = models.TextField(null=True, blank=True)
     refID = models.CharField(max_length=255,null=True, blank=True)
     time_display = models.BooleanField(default=True)
+    username_required = models.BooleanField(default=True)
     logo = models.ImageField(upload_to='media/location/logo', null=True, blank=True)
 
     def __str__(self):
@@ -86,6 +87,10 @@ Booking_type = [
     ('add-on', 'Add On'),
     ('scheduled', 'Scheduled'),
 ]
+ReferenceStatus = [
+    ('active', 'Active'),
+    ('completed', 'Completed'),
+]
 class CheckInPatient(CommonFields):
     patient_name = models.CharField(max_length=255)
 
@@ -96,18 +101,27 @@ class PatientsRooms(CommonFields):
     room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
     bookingType = models.TextField(choices=Booking_type)
     patient_status = models.BooleanField(default=True)
-    
+    ref_id = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True)
+    ref_status = models.TextField(choices=ReferenceStatus, null=True, blank=True)
+
+
 class VisitTypes(CommonFields):
     patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
     visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
     start_time = models.TimeField(default=datetime.now().time())
     end_time = models.TimeField(default="00:00:00")
+    ref_status = models.TextField(choices=ReferenceStatus, null=True, blank=True)
+
+
 
 class WaitingList(CommonFields):
     patient_name = models.CharField(max_length=255)
     queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
     bookingType = models.TextField(choices=Booking_type)
     visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
+    ref_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE, blank=True, null=True)
+    ref_status = models.TextField(choices=ReferenceStatus, null=True, blank=True)
+    waiting_status = models.BooleanField(default=True)
 
 class HandlePermissions(CommonFields):
     permissionName = models.CharField(max_length=255)

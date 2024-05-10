@@ -82,6 +82,8 @@ urlpatterns = [
     path('enable-user/<int:id>', Enable_user_view.as_view()),
     path('disable-display-time/<int:pk>', DisableDisplayTime_View.as_view()),
     path('enable-display-time/<int:pk>', EnableDisplayTime_View.as_view()),
+    path('disable-username-required/<int:pk>', DisablUserNameRequired_View.as_view()),
+    path('enable-username-required/<int:pk>', EnablUserNameRequired_View.as_view()),
 
 
 
