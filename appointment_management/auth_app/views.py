@@ -950,7 +950,7 @@ class GenrateLocationLink_View(APIView):
                     return bad_response(key + " is required")
             payload['refID'] = Genrate_id()
             Location.objects.filter(id=payload['location']).update(refID=payload['refID'])
-            generated_URL = "http://127.0.0.1:3000/auth/appointments-Overview/"+payload['refID']
+            generated_URL = f"{settings.FRONTEND_URL}/auth/appointments-Overview/"+payload['refID']
             return success_response("success", {'URL': generated_URL})
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -968,16 +968,33 @@ class GetLocationsRoomList_view(APIView):
                 staff_location_id = location_details['id']
                 # Prefetch related rooms data to optimize queries
                 queue_list = Queues.objects.filter(location=staff_location_id)
-                queues_data = []
-                for queue in queue_list:
-                    patients_details = CheckInPatient.objects.filter(queue=queue).values('id', 'patient_name', 'room_id__name','patient_status', 'room_id')
-                    patients_with_visit_types = []
-                    for patient in patients_details:
-                        if patient['patient_status']:
-                            visit_types = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
-                            patients_with_visit_types.append({**patient, 'visit_types': visit_types})
-                    queues_data.append({'queue_name': queue.name, 'patients': patients_with_visit_types})
+                patients_with_visit_types2 = []
 
+                queues_data = []
+                for data in queue_list:
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status")
+                    waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
+                    for patient in patients_active:
+                        if patient['patient_status'] == True:
+                            patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
+                            # completedORActive = PatientsRooms.objects.filter(ref_id=patient['ref_id']).values()[0]
+                            # print(patient)
+
+                            visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at', 'ref_status', 'visitType__threshold_time', 'visitType')
+                            visitTypesStatus = []
+                            if WaitingList.objects.filter(ref_id=patient['patient_id_id']).count() > 0:
+                                dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
+                                for dataWait in dataWaitingList:
+                                    if dataWait['waiting_status']:
+                                        patirntRoom = PatientsRooms.objects.filter(id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
+                                    else:
+                                        patirntRoom = PatientsRooms.objects.filter(ref_id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
+                                    visitTypesStatus.append({"status":dataWait['ref_status'], "visitType":dataWait['visitType__name'], "color":dataWait['visitType__color'], "waiting_status":dataWait['waiting_status'], "queue_name":dataWait["queue__name"], "room_name":patirntRoom['room_id__name']})
+
+                            # VisitTypesCompleted = VisitTypes.objects.filter(patient_id=patient['ref_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at')
+                            patients_with_visit_types2.append({**patient, **patients_details, 'visit_types': visit_types, "visit_status":visitTypesStatus})
+                    queues_data.append({'queue_name': data.name, 'patients': patients_with_visit_types2, 'waiting': waitingList})
+                    patients_with_visit_types2 = []
                 return Response({'success': True, 'data': queues_data}, status=status.HTTP_200_OK)
             else:
                 return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)

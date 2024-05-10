@@ -6,8 +6,8 @@ from dotenv import load_dotenv
 
 load_dotenv() 
 
-# HOST = "LOCAL"
-HOST = "SERVER"
+HOST = "LOCAL"
+# HOST = "SERVER"
 
 SEND_EMAIL = True
 
@@ -99,6 +99,8 @@ else:
         "http://127.0.0.1:3000",
         "http://myroomflow.com"
     ]
+    FRONTEND_URL = "http://13.60.18.218" or "http://myroomflow.com"
+
     BASE_URL = "http://13.60.18.218:8000"
     IMAGE_BASE_URL = "http://13.60.18.218:8000/" 
 
