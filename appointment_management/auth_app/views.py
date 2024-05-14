@@ -491,7 +491,6 @@ class Login_view(APIView):
                 return not_found_response("User does not exists!")
 
             obj = get_object_or_404(User, email=payload['email'])
-            print(obj.id)
             if not obj.password:
                 return bad_response("Password is not valid.")
             user = authenticate(email=payload['email'], password=payload['password'])
@@ -499,7 +498,7 @@ class Login_view(APIView):
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
             if obj.is_superuser:
-                data.update(access_token=token, role="superadmin")
+                data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile)
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -511,8 +510,8 @@ class Login_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role)
-
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile)
+            print(data)
             return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -659,19 +658,24 @@ class Assign_patient_view(APIView):
             payload = request.data
             patient_name = request.data.get('patient_name')
             status_Check = PatientsRooms.objects.filter(room_id=payload['room_id']).values('patient_status').last()
+            print(status_Check)
             for key in fields:
                 if status_Check:
-                    
                     if not patient_name and not payload["username_required"]:
                         patient_name = Genrate_id()
                         print(patient_name)
+                        # return bad_response("Patient Name is required")
+
                     
                     if not key in payload or str(payload[key]).strip() == '':
                         return bad_response(key + " is required")
                     print(status_Check['patient_status'])
                     if status_Check['patient_status']:
                         return bad_response("The room is currently assigned.")
+            if not patient_name and not payload["username_required"]:
+                patient_name = Genrate_id()
             payload['patient_name'] = patient_name
+            print(payload)
             serializer = CheckInPatientSerializer(data=payload)
             if serializer.is_valid():
                 checkSerializer = serializer.save()
@@ -699,6 +703,8 @@ class Assign_patient_view(APIView):
                         data['id_'] = visitData.id
                         Rooms.objects.filter(id=payload['room_id']).update(status=1)
                         return success_response("success", data)
+            else:
+                print("NOT VALID =================================================================")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -833,7 +839,7 @@ class GetStaffsRoomsList_view(APIView):
                 patients_with_visit_types2 = []
                 queues_data = []
                 for data in queue_list:
-                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status")
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
                     waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                     for patient in patients_active:
                         if patient['patient_status'] == True:
@@ -972,7 +978,7 @@ class GetLocationsRoomList_view(APIView):
 
                 queues_data = []
                 for data in queue_list:
-                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status")
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
                     waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                     for patient in patients_active:
                         if patient['patient_status'] == True:
@@ -1533,7 +1539,7 @@ class GetLocationRoom_view(APIView):
             patients_with_visit_types2 = []
             queues_data = []
             for data in queue_list:
-                patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status")
+                patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by("created_at")
                 waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                 for patient in patients_active:
                     if patient['patient_status'] == True:
