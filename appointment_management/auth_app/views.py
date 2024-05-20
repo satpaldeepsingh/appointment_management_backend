@@ -51,9 +51,6 @@ class Create_staff(APIView):
             if is_obj_exists(User, {'email':payload['email']}):
                 return bad_response("Email already exists!")
 
-            #checking is user is admin
-            # if request.user.role.name == "staff":
-            #     return bad_response("You don't have Permission to create new staff user.")
 
             if 'multipart/form-data' in request.content_type:
                 setattr(payload, '_mutable', True)
@@ -78,7 +75,6 @@ class Create_staff(APIView):
                     addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
                     if addAccess.is_valid():
                         addAccess.save()
-            # data.update(role="staff")
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -208,7 +204,7 @@ class Create_room_view(APIView):
             serializer = Create_room_serializer(data=payload)
             if serializer.is_valid():
                 room_instance = serializer.save()
-
+                print(payload['type_id'])
                 type_ids = payload['type_id']
                 for type_id in type_ids:
                     set_new_payload = {'visitType': type_id, 'roomId': room_instance.id}
@@ -273,6 +269,12 @@ class Admin_list_view(APIView):
 
                 if HandlePermissions.objects.filter(user_id = i['id']).exists():
                     permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
+                    locationNames=[]
+                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')[0]
+                    for jL in locations:
+                        if jL:
+                            locationNames.append(jL)
+                    i['locations'] = locationNames
                     i['permission'] = permission['permissionName']
                     data.append(i)
             return success_response("success", data)
@@ -654,7 +656,7 @@ class Enable_user_view(APIView):
 class Assign_patient_view(APIView):
     def post(self, request):
         try:
-            fields = ["queue", "room_id", "bookingType", "type_id", "username_required"]
+            fields = ["queue", "room_id", "type_id", "username_required"]
             payload = request.data
             patient_name = request.data.get('patient_name')
             status_Check = PatientsRooms.objects.filter(room_id=payload['room_id']).values('patient_status').last()
@@ -684,7 +686,6 @@ class Assign_patient_view(APIView):
                     'patient_id': checkSerializer.id,
                     'queue': payload["queue"],
                     'room_id': payload["room_id"],
-                    'bookingType': payload["bookingType"],
                     'ref_id': None,
                     'ref_status': None,
                 }
@@ -839,8 +840,8 @@ class GetStaffsRoomsList_view(APIView):
                 patients_with_visit_types2 = []
                 queues_data = []
                 for data in queue_list:
-                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
-                    waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
+                    waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue",  "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                     for patient in patients_active:
                         if patient['patient_status'] == True:
                             patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
@@ -849,7 +850,7 @@ class GetStaffsRoomsList_view(APIView):
 
                             visitTypesStatus = []
                             if WaitingList.objects.filter(ref_id=patient['patient_id_id']).count() > 0:
-                                dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
+                                dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue",  "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
                                 for dataWait in dataWaitingList:
                                     if dataWait['waiting_status']:
                                         patirntRoom = PatientsRooms.objects.filter(id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
@@ -872,7 +873,7 @@ class AddVisitType(APIView):
     def post(self, request, pk):
         try:
             if CheckInPatient.objects.filter(id=pk).exists():
-                fields = ["patient_name", "bookingType", "queue", "room_id", "type_id", "ref_id", "ref_status"]
+                fields = ["patient_name","queue", "room_id", "type_id", "ref_id", "ref_status"]
                 payload = request.data
                 for key in fields:
                     if not key in payload or str(payload[key]).strip() == '':
@@ -1399,7 +1400,7 @@ class AssignWaiting_person(APIView):
 
     def post(self, request):
         try:
-            fields = ["patient_name", "queue", "bookingType", "visitType", "ref_id", "ref_status"]
+            fields = ["patient_name", "queue","visitType", "ref_id", "ref_status"]
             payload = request.data
             if not payload['ref_id']:
                 payload['ref_id'] = None
@@ -1422,8 +1423,8 @@ class AssignWaiting_person(APIView):
                     VisitTypes.objects.filter(patient_id=payload['ref_id']).update(end_time=datetime.now())
                     PatientsRooms.objects.filter(id=patientDetials['id']).update(patient_status=0)
                     Rooms.objects.filter(id=patientDetials['room_id_id']).update(status=0)
-                if payload['ref_status'] == 'active':
-                    VisitTypes.objects.filter(patient_id=payload['ref_id']).update(end_time=datetime.now())
+                # if payload['ref_status'] == 'active':
+                #     VisitTypes.objects.filter(patient_id=payload['ref_id']).update(end_time=datetime.now())
 
                 return success_response("success")
         except Exception as e:
@@ -1495,7 +1496,7 @@ class MovePatientsRoom_View(APIView):
                     'patient_id': checkSerializer.id,
                     'queue': waiting['queue_id'],
                     'room_id': payload['room_id'],
-                    'bookingType': waiting['bookingType'],
+                    # 'bookingType': waiting['bookingType'],
                     'ref_id': reference_patient['id'],
                     'ref_status': waiting['ref_status'],
                 }
@@ -1539,8 +1540,8 @@ class GetLocationRoom_view(APIView):
             patients_with_visit_types2 = []
             queues_data = []
             for data in queue_list:
-                patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by("created_at")
-                waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
+                patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	,  "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by("created_at")
+                waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                 for patient in patients_active:
                     if patient['patient_status'] == True:
                         patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
@@ -1550,7 +1551,7 @@ class GetLocationRoom_view(APIView):
                         visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at', 'ref_status', 'visitType__threshold_time', 'visitType')
                         visitTypesStatus = []
                         if WaitingList.objects.filter(ref_id=patient['patient_id_id']).count() > 0:
-                            dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
+                            dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue",  "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
                             for dataWait in dataWaitingList:
                                 if dataWait['waiting_status']:
                                     patirntRoom = PatientsRooms.objects.filter(id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
@@ -1652,3 +1653,20 @@ class GetPatientDetials_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
 
+def event_stream():
+    import time
+    import json
+    from django.http import HttpResponse
+    # from django.views.decorators.http import condition
+
+    while True:
+        content = f"data: Test data at {json.dumps(time.time())}\n\n"
+        yield content
+        time.sleep(1)
+
+def sse_view(request):
+    from django.http import HttpResponse
+    response = HttpResponse(event_stream(), content_type='text/event-stream')
+    response['Cache-Control'] = 'no-cache'
+    print(response)
+    return response

@@ -83,10 +83,10 @@ class RoomsVisitType(CommonFields):
     roomId = models.ForeignKey(Rooms, on_delete=models.CASCADE)
 
 
-Booking_type = [
-    ('add-on', 'Add On'),
-    ('scheduled', 'Scheduled'),
-]
+# Booking_type = [
+#     ('add-on', 'Add On'),
+#     ('scheduled', 'Scheduled'),
+# ]
 ReferenceStatus = [
     ('active', 'Active'),
     ('completed', 'Completed'),
@@ -99,7 +99,7 @@ class PatientsRooms(CommonFields):
     patient_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE)
     queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
     room_id = models.ForeignKey(Rooms, on_delete=models.CASCADE)
-    bookingType = models.TextField(choices=Booking_type)
+    # bookingType = models.TextField(choices=Booking_type)
     patient_status = models.BooleanField(default=True)
     ref_id = models.ForeignKey('self', on_delete=models.CASCADE, blank=True, null=True)
     ref_status = models.TextField(choices=ReferenceStatus, null=True, blank=True)
@@ -117,7 +117,6 @@ class VisitTypes(CommonFields):
 class WaitingList(CommonFields):
     patient_name = models.CharField(max_length=255)
     queue = models.ForeignKey(Queues, on_delete=models.CASCADE)
-    bookingType = models.TextField(choices=Booking_type)
     visitType = models.ForeignKey(Room_type, on_delete=models.CASCADE)
     ref_id = models.ForeignKey(CheckInPatient, on_delete=models.CASCADE, blank=True, null=True)
     ref_status = models.TextField(choices=ReferenceStatus, null=True, blank=True)

@@ -87,6 +87,10 @@ urlpatterns = [
 
 
 
+    path('stream',views.sse_view)
+
+
+
     
 
 

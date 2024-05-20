@@ -185,7 +185,7 @@ class PatientsRoomSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PatientsRooms
-        fields = ["patient_id", "queue", "room_id", "bookingType", "ref_id", "ref_status"]
+        fields = ["patient_id", "queue", "room_id", "ref_id", "ref_status"]
 
     def create(self, validated_data):
         return PatientsRooms.objects.create(**validated_data)
@@ -257,7 +257,7 @@ class WaitingPatientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = WaitingList
-        fields = ["patient_name", "queue", "bookingType", "visitType", "ref_id", "ref_status"]
+        fields = ["patient_name", "queue", "visitType", "ref_id", "ref_status"]
 
     def create(self, validated_data):
         return WaitingList.objects.create(**validated_data)
