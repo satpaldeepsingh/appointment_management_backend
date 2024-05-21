@@ -34,7 +34,21 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     def __str__(self):
         return self.email   
 
+class SubUser(CommonFields):
+    username = models.CharField(max_length=255, null=True, blank=True)
+    name = models.CharField(max_length=255, null=True, blank=True)
+    email = models.EmailField(verbose_name='Email', max_length=255, unique=True)
+    mobile = models.CharField(max_length=255, null=True, blank=True)
+    password = models.CharField(max_length=255, null=True, blank=True, default=None)
+    refUser = models.ForeignKey(User, on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=True)
 
+    USERNAME_FIELD ='email'
+    objects = CustomUserManager()
+
+    def __str__(self):
+        return self.email   
+    
 class Location(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     address = models.TextField(null=True, blank=True)

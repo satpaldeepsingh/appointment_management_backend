@@ -17,6 +17,23 @@ class Create_superadmin_serializer(serializers.ModelSerializer):
             password = make_password(validated_data['password'])
         )
 
+
+class SubUser_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubUser
+        fields = ['id', 'name', 'username', 'email', 'password', 'refUser', 'mobile']
+
+    def create(self, validated_data):
+        return SubUser.objects.create(
+            email=validated_data['email'],
+            mobile = validated_data['mobile'],
+            username=validated_data['username'],
+            refUser=validated_data['refUser'],
+            name=validated_data.get('name', None),
+            password=make_password(validated_data['password'])
+        )
+
+
 class Superadmin_list_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -60,6 +77,11 @@ class Create_staff_serializer(serializers.ModelSerializer):
             username = validated_data['username'],
             password = make_password(validated_data['password'])
         )
+
+class Update_SubUser_serializer(serializers.ModelSerializer):
+    class Meta:
+        model = SubUser
+        fields = ['name','email','mobile']
 
 ################ Location ################
 class Create_location_serializer(serializers.ModelSerializer):

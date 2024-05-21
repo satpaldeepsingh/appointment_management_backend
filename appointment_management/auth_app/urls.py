@@ -16,6 +16,7 @@ urlpatterns = [
     #  Create 
     path('create-admin/', Create_admin.as_view()),
     path('create-staff/', Create_staff.as_view()),
+    path('create-subuser/', CreateSubUser.as_view()),
     path('create-location/', Create_location.as_view()),
     path('create-queue/', createQueueView.as_view()),
     path('room-type/', Room_type_view.as_view()),
@@ -36,6 +37,7 @@ urlpatterns = [
     path('room-type-list/', Room_type_list_view.as_view()),
     path('rooms-list/', Rooms_list_view.as_view()),
     path('appointments-list/', GetStaffsRoomsList_view.as_view()),
+    path('subusers-list/', SubUserList_view.as_view()),
 
 
 
@@ -56,6 +58,7 @@ urlpatterns = [
     path('queue-visit-type/<int:pk>', GetQueueVisitTypes_View.as_view()),
     path('location-appointments-details/<int:pk>', GetLocationRoom_view.as_view()),
     path('get-patient-details/<int:pk>', GetPatientDetials_View.as_view()),
+    path('get-subuser-details/<int:pk>', SubUser_view.as_view()),
     
 
 
@@ -65,6 +68,7 @@ urlpatterns = [
     path('update-location/<int:id>', Update_location_view.as_view()),
     path('update-room/<int:id>', UpdateRoom_view.as_view()),
     path('update-staff/<int:id>', EditStaffUser_View.as_view()),
+    path('update-subuser/<int:pk>', UpdateSubUser_view.as_view()),
 
     
 
@@ -75,6 +79,7 @@ urlpatterns = [
     path('delete-queue/<int:id>', DeleteQueue_View.as_view()),
     path('delete-room/<int:id>', DeleteRoom_View.as_view()),
     path('delete-visit-type/<int:id>', DeleteVisitType_View.as_view()),
+    path('delete-sub-user/<int:id>', DeleteSubUser_View.as_view()),
 
 
     #  Global

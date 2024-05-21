@@ -90,14 +90,12 @@ class Create_admin(APIView):
             payload = request.data
             permissions = json.loads(payload['permission'])
             locations = json.loads(payload['locations'])
-            # return ''
             for key in fields:
                 if not key in payload or str(payload[key]).strip() == '':
                     return bad_response(key + " is required")
 
             if is_obj_exists(User, {'email': payload['email']}):
                 return bad_response("Email already exists!")
-
 
             payload = request.data.copy()
             payload['username'] = create_username(payload['email'])
@@ -150,7 +148,36 @@ class Create_admin(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
+
+
+class CreateSubUser(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            fields = ['name', 'email', 'mobile']
+            payload = request.data.copy()
+            payload['refUser'] = request.user.id
+            payload['password'] = "&^^7!f000234**%77^^"
+            payload['username'] = create_username(payload['email'])
+
+            for key in fields:
+                if key not in payload or str(payload[key]).strip() == '':
+                    return bad_response(key + " is required")
             
+            print(payload)
+            serializer = SubUser_serializer(data=payload)
+            if serializer.is_valid():
+                serializer.save()
+                return success_response("success")
+            else:
+                return bad_response(serializer.errors)
+
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
+
+
 """ Create Location """
 class Create_location(APIView):
     permission_classes = [IsAuthenticated
@@ -1652,6 +1679,53 @@ class GetPatientDetials_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
+class SubUserList_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        subUsers = SubUser.objects.filter(refUser=request.user.id).values()
+        return success_response({"data":subUsers})
+
+
+class SubUser_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        subUsers = SubUser.objects.filter(id=pk).values()[0]
+        return success_response({"data":subUsers})
+    
+
+class UpdateSubUser_view(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        try:
+            subuser_obj = SubUser.objects.filter(id=pk).first()
+            if subuser_obj: 
+                print('here', request.data)   
+                serializer = Update_SubUser_serializer(subuser_obj, data=request.data, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    return success_response("Sub User updated successfully !!")
+            else:
+                return not_found_response("Sub User does not exist!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))        
+
+
+class DeleteSubUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            print(id)
+            SubUser.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
 
 def event_stream():
     import time
