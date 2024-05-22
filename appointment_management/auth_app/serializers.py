@@ -4,19 +4,25 @@ from django.contrib.auth.hashers import make_password
 from django.conf import settings
 
 ################ Superadmin ################
-class Create_superadmin_serializer(serializers.ModelSerializer):
+# serializers.py
+class CreateSuperadminSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields=['id','name','username','email','password']
+        fields = ['id', 'name', 'username', 'email', 'password', 'associated_company']
 
     def create(self, validated_data):
-        return User.objects.create(
-            email = validated_data['email'],
-            username = validated_data['username'],
-            name = validated_data.get('name', None),
-            password = make_password(validated_data['password'])
-        )
+        validated_data['password'] = make_password(validated_data['password'])
+        return super().create(validated_data)
 
+
+
+class CreateCompanySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Companies
+        fields = ['id', 'name', 'email', 'address', 'mobile']
+
+    def create(self, validated_data):
+        return Companies.objects.create(**validated_data)
 
 class SubUser_serializer(serializers.ModelSerializer):
     class Meta:
@@ -77,6 +83,26 @@ class Create_staff_serializer(serializers.ModelSerializer):
             username = validated_data['username'],
             password = make_password(validated_data['password'])
         )
+
+class Update_SuperAdmin_serializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = ['id','name','mobile','email']
+
+
+class Update_CompanyUser_serializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+        fields = ['id','name','email']
+    
+
+class Update_Company_serializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Companies
+        fields = ['id','name','email', 'mobile', 'address']
 
 class Update_SubUser_serializer(serializers.ModelSerializer):
     class Meta:

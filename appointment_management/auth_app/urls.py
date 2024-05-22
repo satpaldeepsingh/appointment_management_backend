@@ -8,12 +8,13 @@ urlpatterns = [
       
     # Baisc Global 
     path('login/', Login_view.as_view()),
-    path('create-superadmin/', Create_superadmin.as_view()),
+    path('create-superadmin/', CreateSuperadmin.as_view()),
     path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
     path('reset-password/', Reset_password_view.as_view()),
 
 
     #  Create 
+    path('create-company/', CreateCompany_View.as_view()),
     path('create-admin/', Create_admin.as_view()),
     path('create-staff/', Create_staff.as_view()),
     path('create-subuser/', CreateSubUser.as_view()),
@@ -38,6 +39,7 @@ urlpatterns = [
     path('rooms-list/', Rooms_list_view.as_view()),
     path('appointments-list/', GetStaffsRoomsList_view.as_view()),
     path('subusers-list/', SubUserList_view.as_view()),
+    path('companies-list/', GetCompanies_View.as_view()),
 
 
 
@@ -59,6 +61,9 @@ urlpatterns = [
     path('location-appointments-details/<int:pk>', GetLocationRoom_view.as_view()),
     path('get-patient-details/<int:pk>', GetPatientDetials_View.as_view()),
     path('get-subuser-details/<int:pk>', SubUser_view.as_view()),
+    path('get-companyusers/<int:pk>', getCompanyUsersList_View.as_view()),
+    path('get-company-details/<int:pk>', GetCompanyDetails_View.as_view()),
+    path('get-company-user-details/<int:pk>', getCompanyUserDetails_View.as_view()),
     
 
 
@@ -69,6 +74,9 @@ urlpatterns = [
     path('update-room/<int:id>', UpdateRoom_view.as_view()),
     path('update-staff/<int:id>', EditStaffUser_View.as_view()),
     path('update-subuser/<int:pk>', UpdateSubUser_view.as_view()),
+    path('update-superadmin/', UpdateSuperAdmin_View.as_view()),
+    path('update-companyuser/<int:pk>', UpdateCompanyUser_View.as_view()),
+    path('update-company/<int:pk>', UpdateCompany_View.as_view()),
 
     
 
@@ -80,6 +88,7 @@ urlpatterns = [
     path('delete-room/<int:id>', DeleteRoom_View.as_view()),
     path('delete-visit-type/<int:id>', DeleteVisitType_View.as_view()),
     path('delete-sub-user/<int:id>', DeleteSubUser_View.as_view()),
+    path('delete-company-user/<int:id>', DeleteCompanyUsers_View.as_view()),
 
 
     #  Global

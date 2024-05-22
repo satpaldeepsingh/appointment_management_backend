@@ -20,6 +20,14 @@ class Roles(CommonFields):
     def __str__(self):
         return self.name
     
+
+
+class Companies(CommonFields):
+    name = models.CharField(max_length=255)
+    address = models.CharField(max_length=255)
+    mobile = models.CharField(max_length=255)
+    email = models.EmailField(verbose_name='Email', max_length=255, unique=True)
+
 class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     username = models.CharField(max_length=255, null=True, blank=True)
     name = models.CharField(max_length=255, null=True, blank=True)
@@ -27,6 +35,7 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     mobile = models.CharField(max_length=255, null=True, blank=True)
     password = models.CharField(max_length=255, null=True, blank=True, default=None)
     is_active = models.BooleanField(default=True)
+    associated_company = models.ForeignKey(Companies, on_delete=models.CASCADE, null=True, blank=True)
 
     USERNAME_FIELD ='email'
     objects = CustomUserManager()
@@ -49,6 +58,9 @@ class SubUser(CommonFields):
     def __str__(self):
         return self.email   
     
+
+
+    
 class Location(CommonFields):
     name = models.CharField(max_length=255, null=True, blank=True)
     address = models.TextField(null=True, blank=True)
@@ -56,6 +68,7 @@ class Location(CommonFields):
     time_display = models.BooleanField(default=True)
     username_required = models.BooleanField(default=True)
     logo = models.ImageField(upload_to='media/location/logo', null=True, blank=True)
+    associated_company = models.ForeignKey(Companies, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name

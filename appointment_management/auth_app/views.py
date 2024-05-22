@@ -6,36 +6,72 @@ data = {}
 from django.views.decorators.csrf import csrf_exempt
 ################## Create ##################
 """ Create SuperAdmin """
-class Create_superadmin(APIView):
+# views.py
+class CreateSuperadmin(APIView):
 
     def post(self, request):
-        try:       
-            data = {}
-            fields = ['email','password', 'name']
-            payload = request.data
-            
+        try:
+            fields = ['email', 'password', 'name']
+            payload = request.data.copy()  # Make a mutable copy of the payload
+
+            # Ensure password has a default value if not provided
+            if not payload.get('password') or str(payload['password']).strip() == '':
+                payload['password'] = 'AccessHandle!()09^^'
+
+            # Ensure associated_company is None if not provided
+            if not payload.get('associated_company') or str(payload['associated_company']).strip() == '':
+                payload['associated_company'] = None
+
+            # Validate required fields
             for key in fields:
-                if not key in payload or str(payload[key]).strip() == '':
-                    return bad_response(key+" is required")
-            if is_obj_exists(User, {'email':payload['email']}):
+                if not payload.get(key) or str(payload[key]).strip() == '':
+                    return bad_response(f"{key} is required")
+
+            if is_obj_exists(User, {'email': payload['email']}):
                 return bad_response("Email already exists!")
 
-            if 'multipart/form-data' in request.content_type:
-                setattr(payload, '_mutable', True)
             payload['username'] = create_username(payload['email'])
 
-            data = Roles.objects.filter(name="superadmin")
-            # creating superadmin in DB
-            serializer = Create_superadmin_serializer(data=payload)
+            serializer = CreateSuperadminSerializer(data=payload)
             if serializer.is_valid():
+                validated_data = serializer.validated_data
+                print(validated_data)  # Debug statement
+
                 user_instance = serializer.save()
                 user_instance.is_superuser = True
                 user_instance.save()
-            return success_response("success")
+                return success_response("success")
+            else:
+                return bad_response(serializer.errors)  # Return detailed validation errors
+
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(f"{str(e)} in line {str(exc_tb.tb_lineno)}")
+
+
+           
+class CreateCompany_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            fields = ['email', 'mobile', 'name', 'address']
+            payload = request.data.copy()  # Make a mutable copy of the payload
+            
+            for key in fields:
+                if not payload.get(key) or str(payload[key]).strip() == '':
+                    return bad_response(f"{key} is required")
+            
+            if is_obj_exists(Companies, {'email': payload['email']}):
+                return bad_response("Comapny already exisists with this email!")
+            
+            serializers = CreateCompanySerializer(data=payload)
+            if serializers.is_valid():
+                serializers.save()
+                return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-           
 """ Create Admin's Staff """
 class Create_staff(APIView):
     permission_classes = [IsAuthenticated]
@@ -526,8 +562,10 @@ class Login_view(APIView):
             if user is None:    
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
-            if obj.is_superuser:
+            if obj.is_superuser and not obj.associated_company:
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile)
+            elif obj.is_superuser and obj.associated_company:
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile)
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -1722,6 +1760,104 @@ class DeleteSubUser_View(APIView):
             print(id)
             SubUser.objects.filter(id=id).delete()
             return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+class GetCompanies_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        subUsers = Companies.objects.filter().values()
+        return success_response({"data":subUsers})
+class UpdateSuperAdmin_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request):
+        try:
+            user_obj = User.objects.filter(id=request.user.id).first()
+            if user_obj: 
+                print('here', request.data)   
+                serializer = Update_SuperAdmin_serializer(user_obj, data=request.data, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    return success_response("Account updated successfully !!")
+            else:
+                return not_found_response("Account does not exist!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class DeleteCompanyUsers_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def delete(self, request, id):
+        try:
+            Companies.objects.filter(id=id).delete()
+            return success_response("success", "Deleted Successfully !!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+
+class GetCompanyDetails_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        subUsers = Companies.objects.filter(id=pk).values()
+        return success_response({"data":subUsers})
+    
+
+class getCompanyUsersList_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        companyusers = User.objects.filter(associated_company=pk).values('id', 'name', 'email', 'associated_company__name')
+        return success_response({"data":companyusers})
+
+class getCompanyUserDetails_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        companyusers = User.objects.filter(id=pk).values('id', 'name', 'email')
+        return success_response({"data":companyusers})
+    
+
+class UpdateCompanyUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        try:
+            user_obj = User.objects.filter(id=pk).first()
+            if user_obj: 
+                print('here', request.data)   
+                serializer = Update_CompanyUser_serializer(user_obj, data=request.data, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    return success_response("Updated successfully !")
+            else:
+                return not_found_response("Account does not exist!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+    
+
+class UpdateCompany_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def patch(self, request, pk):
+        try:
+            user_obj = Companies.objects.filter(id=pk).first()
+            if user_obj: 
+                print('here', request.data)   
+                serializer = Update_Company_serializer(user_obj, data=request.data, partial=True)
+                if serializer.is_valid():
+                    serializer.save()
+                    return success_response("Updated successfully !")
+            else:
+                return not_found_response("Account does not exist!")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
