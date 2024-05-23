@@ -49,13 +49,14 @@ class Superadmin_list_serializer(serializers.ModelSerializer):
 class Create_admin_serializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['id', 'username', 'name', 'email', 'mobile', 'password']
+        fields = ['id', 'username', 'name', 'email', 'mobile', 'password', 'associated_company']
 
     def create(self, validated_data):
         return  User.objects.create(
             name = validated_data['name'],
             mobile = validated_data['mobile'],
             email = validated_data['email'],
+            associated_company = validated_data['associated_company'],
             username = validated_data['username'],
             password = make_password(validated_data['password'])
         )
@@ -113,13 +114,14 @@ class Update_SubUser_serializer(serializers.ModelSerializer):
 class Create_location_serializer(serializers.ModelSerializer):
     class Meta:
         model = Location
-        fields=['id','name','address','logo']
+        fields=['id','name','address','logo', 'associated_company']
 
     def create(self, validated_data):
         return Location.objects.create(
             name = validated_data['name'],
             address = validated_data['address'],
             logo = validated_data['logo'],
+            associated_company = validated_data['associated_company'],
         )
 
 class Location_list_serializer(serializers.ModelSerializer):

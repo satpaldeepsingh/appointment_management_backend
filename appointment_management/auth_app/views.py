@@ -35,7 +35,7 @@ class CreateSuperadmin(APIView):
             serializer = CreateSuperadminSerializer(data=payload)
             if serializer.is_valid():
                 validated_data = serializer.validated_data
-                print(validated_data)  # Debug statement
+                
 
                 user_instance = serializer.save()
                 user_instance.is_superuser = True
@@ -78,7 +78,7 @@ class Create_staff(APIView):
 
     def post(self, request):
         try:
-            fields = ['name','email','mobile', "location_id"]
+            fields = ['name','email','mobile', "location_id", "associated_company"]
             payload = request.data
             
             for k in fields:
@@ -93,7 +93,7 @@ class Create_staff(APIView):
 
             payload['username'] = create_username(payload['email'])
             payload['password'] = "&^^7!f000234**%77^^"
-
+            
             # creating staff 
             serializer = Create_admin_serializer(data=payload)
             if serializer.is_valid():
@@ -122,7 +122,7 @@ class Create_admin(APIView):
 
     def post(self, request):
         try:
-            fields = ['name', 'email', 'mobile', 'permission', 'locations']
+            fields = ['name', 'email', 'mobile', 'permission', 'locations', 'associated_company']
             payload = request.data
             permissions = json.loads(payload['permission'])
             locations = json.loads(payload['locations'])
@@ -136,6 +136,7 @@ class Create_admin(APIView):
             payload = request.data.copy()
             payload['username'] = create_username(payload['email'])
             payload['password'] = "&^^7!f000234**%77^^"
+            
 
             serializer = Create_admin_serializer(data=payload)
             if serializer.is_valid():
@@ -201,7 +202,7 @@ class CreateSubUser(APIView):
                 if key not in payload or str(payload[key]).strip() == '':
                     return bad_response(key + " is required")
             
-            print(payload)
+            
             serializer = SubUser_serializer(data=payload)
             if serializer.is_valid():
                 serializer.save()
@@ -220,7 +221,7 @@ class Create_location(APIView):
                           ]
     def post(self, request):
         try:
-            fields = ['name','address','logo']
+            fields = ['name','address','logo', 'associated_company']
             payload = request.data
             
             #checking is user is superadmin
@@ -267,7 +268,7 @@ class Create_room_view(APIView):
             serializer = Create_room_serializer(data=payload)
             if serializer.is_valid():
                 room_instance = serializer.save()
-                print(payload['type_id'])
+                
                 type_ids = payload['type_id']
                 for type_id in type_ids:
                     set_new_payload = {'visitType': type_id, 'roomId': room_instance.id}
@@ -298,7 +299,7 @@ class Room_type_view(APIView):
             color = request.data.get('color')
             threshold_time = request.data.get('threshold_time')
             additional_visit = request.data.get('additional_visit')
-            print(additional_visit)
+            
             additionalVisit = False
             if additional_visit == 'true':
                 additionalVisit = True
@@ -324,7 +325,8 @@ class Admin_list_view(APIView):
     def get(self, request):
         try:
             data = []
-            objects = User.objects.filter().values().exclude(id=request.user.id).reverse()
+            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().exclude(is_superuser=True).reverse()
+            
             for i in objects:
                 if i['is_superuser']:
                     i['permission'] = 'super-admin'
@@ -397,8 +399,10 @@ class Location_list_view(APIView):
 
         try:
             if request.user.is_superuser:
-                data = Location.objects.all().values('id','name','address','logo', 'time_display', 'username_required')
+                
+                data = Location.objects.filter(associated_company=request.user.associated_company.id).values('id','name','address','logo', 'time_display', 'username_required', 'associated_company')
                 for x in data:
+                    
                     x['logo'] = image_path(x['logo'])
                 return success_response("success", data)
             else:
@@ -429,7 +433,7 @@ class Location_list_view(APIView):
                 if permissionCheck['to_manageRooms'] and permissionCheck['to_manageUser']:
                     locationList1 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('roomLocation_id__id', 'roomLocation_id__name', 'roomLocation_id__address', 'roomLocation_id__logo')
                     locationList1 = list(locationList1)
-                    print(locationList1, "++++++++++++++++++")
+                    
 
                     for location in locationList1:
                         location['roomLocation_id__logo'] = image_path(location['roomLocation_id__logo'])
@@ -437,11 +441,11 @@ class Location_list_view(APIView):
 
                     locationList2 = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id__id', 'userLocation_id__name', 'userLocation_id__address', 'userLocation_id__logo')
                     locationList2 = list(locationList2)
-                    print(locationList2, "---------------------")
+                    
                     for location in locationList2:
                         location["userLocation_id__logo"] = image_path(location["userLocation_id__logo"])
                     locationDict['UserPermission'] = locationList2
-                print(locationDict)
+                
 
                 return success_response("success", locationDict)
 
@@ -457,13 +461,15 @@ class Room_type_list_view(APIView):
         data = []
         try: 
             if request.user.is_superuser:
-                rooms = Room_type.objects.filter()
+                locations = Location.objects.filter(associated_company=request.user.associated_company.id).values_list('id')
+
+                rooms = Room_type.objects.filter(location_id__in=locations)
                 serializer = Types_list_serializer(rooms, many=True)
                 data = serializer.data
                 return success_response("success", data)
             else:
                 location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('roomLocation_id')
-                print(location)
+                
                 for room in location:
                     rooms = Room_type.objects.filter(location_id = room['roomLocation_id'])
                     serializer = Types_list_serializer(rooms, many=True)
@@ -502,7 +508,8 @@ class Rooms_list_view(APIView):
         data = []
         try:
             if request.user.is_superuser:
-                roomsList = Rooms.objects.filter()
+                locations = Location.objects.filter(associated_company=request.user.associated_company.id).values_list('id')
+                roomsList = Rooms.objects.filter(location_id__in=locations)
                 serializer = Rooms_list_serializer(roomsList, many=True)
                 data = serializer.data
                 return success_response("success", data)
@@ -522,14 +529,14 @@ class Rooms_list_view(APIView):
                         rooms = Rooms.objects.filter(location__in=RooomLocation)
                         serializer = Rooms_list_serializer(rooms, many=True)
                         data = serializer.data
-                        print('here',data)
+                        
                         return success_response("success", data)
                     if permissionCheck['permissionName']=="userAccess":
                         UserLocation = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('userLocation', flat=True)
                         rooms = Rooms.objects.filter(location__in=UserLocation)
                         serializer = Rooms_list_serializer(rooms, many=True)
                         data = serializer.data
-                        print('here',data)
+                        
                         return success_response("success", data)
 
                     
@@ -565,7 +572,7 @@ class Login_view(APIView):
             if obj.is_superuser and not obj.associated_company:
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile)
             elif obj.is_superuser and obj.associated_company:
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile)
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id )
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -577,8 +584,7 @@ class Login_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile)
-            print(data)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id)
             return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -804,7 +810,8 @@ class QueuesList_View(APIView):
         data = []
         try:
             if request.user.is_superuser:
-                queuesList = Queues.objects.filter()
+                locations = Location.objects.filter(associated_company=request.user.associated_company.id).values_list('id')
+                queuesList = Queues.objects.filter(location__in=locations)
                 serializer = QueueList_serializer(queuesList, many=True)
                 data = serializer.data
                 return success_response("success", data)
@@ -1814,7 +1821,7 @@ class getCompanyUsersList_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        companyusers = User.objects.filter(associated_company=pk).values('id', 'name', 'email', 'associated_company__name')
+        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name')
         return success_response({"data":companyusers})
 
 class getCompanyUserDetails_View(APIView):
@@ -1863,6 +1870,28 @@ class UpdateCompany_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
 
+class GetLocationALlRooms_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        roomsList = Rooms.objects.filter(location_id=pk, status=0)
+        serializer = Rooms_list_serializer(roomsList, many=True)
+        data = serializer.data
+        return success_response("success", data)
+    
+
+class GetStaffLocationALlRooms_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
+        if  permissionCheck['permissionName'] == "staff":
+            location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('staffLocation', flat=True)
+            rooms = Rooms.objects.filter(location__in=location)
+            serializer = Rooms_list_serializer(rooms, many=True)
+            data = serializer.data
+            return success_response("success", data)
+    
 def event_stream():
     import time
     import json
@@ -1878,5 +1907,5 @@ def sse_view(request):
     from django.http import HttpResponse
     response = HttpResponse(event_stream(), content_type='text/event-stream')
     response['Cache-Control'] = 'no-cache'
-    print(response)
+    
     return response

@@ -40,6 +40,8 @@ urlpatterns = [
     path('appointments-list/', GetStaffsRoomsList_view.as_view()),
     path('subusers-list/', SubUserList_view.as_view()),
     path('companies-list/', GetCompanies_View.as_view()),
+    path('all-rooms-list/<int:pk>', GetLocationALlRooms_View.as_view()),
+    path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
 
 
 
