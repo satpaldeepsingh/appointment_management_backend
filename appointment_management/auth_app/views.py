@@ -993,7 +993,7 @@ class CheckOutRoom_View(APIView):
             room_id = request.data.get('room_id')
 
             if not is_obj_exists(Rooms, {'id':room_id}):
-                return not_found_response("User does not exists!")
+                return not_found_response("Room does not exists!")
             check = Rooms.objects.filter(id=room_id).values('status')[0]
             check2 = PatientsRooms.objects.filter(room_id=room_id, patient_status=1).values('patient_status').last()
             if check['status']:
