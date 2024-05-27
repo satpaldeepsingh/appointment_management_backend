@@ -27,7 +27,6 @@ DEBUG = True
 # Application definition
 
 INSTALLED_APPS = [
-    'channels',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -52,7 +51,7 @@ REST_FRAMEWORK = {
   )
 }
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=30),
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,
@@ -216,16 +215,3 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
 RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/"
-
-WSGI_APPLICATION = 'appointment_management.wsgi.application'
-ASGI_APPLICATION = 'appointment_management.asgi.application'
-
-# CHANNEL_LAYERS = {
-#     "default": {
-#         "BACKEND": "channels_redis.core.RedisChannelLayer",
-#         "CONFIG": {
-#             "hosts": [("127.0.0.1", 6379)],
-#         },
-#     },
-# }
-

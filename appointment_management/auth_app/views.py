@@ -299,19 +299,23 @@ class Room_type_view(APIView):
             color = request.data.get('color')
             threshold_time = request.data.get('threshold_time')
             additional_visit = request.data.get('additional_visit')
-            
+            locations_Array = json.loads(location_id)
             additionalVisit = False
             if additional_visit == 'true':
                 additionalVisit = True
             if not name or str(name).strip() == '':
                 return bad_response("Please enter name")
 
-            if is_obj_exists(Location, {'id':location_id}):
-                location = Location.objects.get(id=location_id)
-            else:
-                return bad_response("Location Does not exist !")
-            obj = Room_type.objects.create(name=name, location_id=location, color=color, threshold_time=threshold_time, additional_visit=additionalVisit)
-            data = {"id":1, "name":name}
+
+           
+            for location in locations_Array:
+                if is_obj_exists(Location, {'id':location}):
+                    location = Location.objects.get(id=location)
+                else:
+                    return bad_response("Location Does not exist !")
+                obj = Room_type.objects.create(name=name, location_id=location, color=color, threshold_time=threshold_time, additional_visit=additionalVisit)
+                obj.save()
+                data = {"id":1, "name":name}
             return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -569,6 +573,9 @@ class Login_view(APIView):
             if user is None:    
                 return bad_response("Password is not valid.")
             token = get_tokens_for_user(user)
+
+            if obj.is_login:
+                return bad_response("User is already logged in")
             if obj.is_superuser and not obj.associated_company:
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile)
             elif obj.is_superuser and obj.associated_company:
@@ -585,6 +592,7 @@ class Login_view(APIView):
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
                 data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id)
+            User.objects.filter(id=obj.id).update(is_login=True)
             return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
@@ -811,7 +819,7 @@ class QueuesList_View(APIView):
         try:
             if request.user.is_superuser:
                 locations = Location.objects.filter(associated_company=request.user.associated_company.id).values_list('id')
-                queuesList = Queues.objects.filter(location__in=locations)
+                queuesList = Queues.objects.filter(location__in=locations).order_by('name')
                 serializer = QueueList_serializer(queuesList, many=True)
                 data = serializer.data
                 return success_response("success", data)
@@ -1874,38 +1882,97 @@ class GetLocationALlRooms_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        roomsList = Rooms.objects.filter(location_id=pk, status=0)
-        serializer = Rooms_list_serializer(roomsList, many=True)
-        data = serializer.data
-        return success_response("success", data)
-    
+        try:
 
+            roomsList = Rooms.objects.filter(location_id=pk, status=0)
+            serializer = Rooms_list_serializer(roomsList, many=True)
+            data = serializer.data
+            return success_response("success", data)
+    
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 class GetStaffLocationALlRooms_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
-        if  permissionCheck['permissionName'] == "staff":
-            location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('staffLocation', flat=True)
-            rooms = Rooms.objects.filter(location__in=location)
-            serializer = Rooms_list_serializer(rooms, many=True)
+        try:
+            permissionCheck = HandlePermissions.objects.filter(user_id=request.user.id).values('permissionName')[0]
+            if  permissionCheck['permissionName'] == "staff":
+                location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('staffLocation', flat=True)
+                rooms = Rooms.objects.filter(location__in=location)
+                serializer = Rooms_list_serializer(rooms, many=True)
+                data = serializer.data
+                return success_response("success", data)
+    
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+class Logout_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            User.objects.filter(id=request.user.id).update(is_login=False)
+            return success_response('Logout !')
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+class LocationAdminsList_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            data = []
+            users = None
+
+            staff_users = PermissionsAccessTo.objects.filter(staffLocation=pk).values_list('user_id', flat=True)
+            room_users = PermissionsAccessTo.objects.filter(roomLocation=pk).values_list('user_id', flat=True)
+            user_users = PermissionsAccessTo.objects.filter(userLocation=pk).values_list('user_id', flat=True)
+
+            # Combine all user IDs into a single set to avoid duplicates
+            all_user_ids = set(staff_users) | set(room_users) | set(user_users)
+            if not all_user_ids:
+                return Response({"message": "No users found"}, status=200)
+
+            # Filter users excluding superusers
+            users = User.objects.filter(id__in=all_user_ids).exclude(is_superuser=True).values().reverse()
+            for i in users:
+                if i['is_superuser']:
+                    i['permission'] = 'super-admin'
+                    data.append(i)
+
+                if HandlePermissions.objects.filter(user_id = i['id']).exists():
+                    permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
+                    locationNames=[]
+                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')[0]
+                    for jL in locations:
+                        if jL:
+                            locationNames.append(jL)
+                    i['locations'] = locationNames
+                    i['permission'] = permission['permissionName']
+                    data.append(i)
+            return success_response("success", data)
+
+           
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+
+class LocationQueuesList_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            data = []
+            queues = Queues.objects.filter(location=pk).order_by('name')
+            serializer = QueueList_serializer(queues, many=True)
             data = serializer.data
             return success_response("success", data)
-    
-def event_stream():
-    import time
-    import json
-    from django.http import HttpResponse
-    # from django.views.decorators.http import condition
 
-    while True:
-        content = f"data: Test data at {json.dumps(time.time())}\n\n"
-        yield content
-        time.sleep(1)
-
-def sse_view(request):
-    from django.http import HttpResponse
-    response = HttpResponse(event_stream(), content_type='text/event-stream')
-    response['Cache-Control'] = 'no-cache'
-    
-    return response
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

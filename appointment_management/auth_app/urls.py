@@ -66,6 +66,8 @@ urlpatterns = [
     path('get-companyusers/<int:pk>', getCompanyUsersList_View.as_view()),
     path('get-company-details/<int:pk>', GetCompanyDetails_View.as_view()),
     path('get-company-user-details/<int:pk>', getCompanyUserDetails_View.as_view()),
+    path('location-admin-list/<int:pk>', LocationAdminsList_View.as_view()),
+    path('location-queues-list/<int:pk>', LocationQueuesList_View.as_view()),
     
 
 
@@ -102,12 +104,11 @@ urlpatterns = [
     path('enable-username-required/<int:pk>', EnablUserNameRequired_View.as_view()),
 
 
+    # LOGOUT 
 
-    path('stream',views.sse_view)
+    path('logout/', Logout_View.as_view())
 
 
-
-    
 
 
     
