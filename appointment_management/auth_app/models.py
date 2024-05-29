@@ -37,7 +37,7 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     is_active = models.BooleanField(default=True)
     is_login = models.BooleanField(default=False)
     associated_company = models.ForeignKey(Companies, on_delete=models.CASCADE, null=True, blank=True)
-
+    
     USERNAME_FIELD ='email'
     objects = CustomUserManager()
 

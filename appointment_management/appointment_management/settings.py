@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv() 
 
-# HOST = "LOCAL"
+# HOST = "LOCAL"  
 HOST = "SERVER"
 
 SEND_EMAIL = True
@@ -51,8 +51,8 @@ REST_FRAMEWORK = {
   )
 }
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=12),
     'ROTATE_REFRESH_TOKENS': False,
     'BLACKLIST_AFTER_ROTATION': False,
     'UPDATE_LAST_LOGIN': True,
@@ -86,9 +86,10 @@ if HOST == "LOCAL":
         "http://localhost:8000",
     ]
     FRONTEND_URL = "http://127.0.0.1:3000"
-
     BASE_URL = "http://127.0.0.1:8000"
     IMAGE_BASE_URL = "http://127.0.0.1:8000/"
+    RESET_PASSWORD_LINK = "http://127.0.0.1:3000/auth/setup-password/"
+
 else:  
     ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1', 'myroomflow.com']
     CORS_ALLOWED_ORIGINS = [
@@ -101,9 +102,9 @@ else:
         "http://myroomflow.com"
     ]
     FRONTEND_URL = "http://13.60.18.218" or "http://myroomflow.com"
-
     BASE_URL = "http://13.60.18.218:8000"
     IMAGE_BASE_URL = "http://13.60.18.218:8000/" 
+    RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/" or "http://myroomflow.com/auth/setup-password/"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
@@ -206,12 +207,12 @@ AUTH_USER_MODEL = 'auth_app.User'
 
 #Gmail credentials
 EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_HOST = 'smtp.office365.com'
 EMAIL_PORT = 587 #465
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')
-
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 
+DEFAULT_FROM_EMAIL = os.environ.get('EMAIL_HOST_USER')
+
 RESET_PASSWORD_TOKEN_EXPIRED = datetime.timedelta(minutes=15)
-RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/"

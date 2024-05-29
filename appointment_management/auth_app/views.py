@@ -29,18 +29,28 @@ class CreateSuperadmin(APIView):
 
             if is_obj_exists(User, {'email': payload['email']}):
                 return bad_response("Email already exists!")
-
+            checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company'], is_superuser=True).values().count()
+            if checkCompanyUsers >= 1:
+                return bad_response("You can add only one Superuser for the Company.")
             payload['username'] = create_username(payload['email'])
 
             serializer = CreateSuperadminSerializer(data=payload)
             if serializer.is_valid():
-                validated_data = serializer.validated_data
-                
-
                 user_instance = serializer.save()
                 user_instance.is_superuser = True
                 user_instance.save()
-                return success_response("success")
+                if payload['associated_company']:
+                    encoded_id = encode_(user_instance.id)
+                    if settings.HOST == "LOCAL":
+                        link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                    else:
+                        link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                    response = send_reset_password_link(user_instance.username, user_instance.email, link)
+                    if response['status'] == 400:
+                        return bad_response(response['message'])
+                    else:
+                        update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
+                        return success_response("success")
             else:
                 return bad_response(serializer.errors)  # Return detailed validation errors
 
@@ -111,7 +121,18 @@ class Create_staff(APIView):
                     addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
                     if addAccess.is_valid():
                         addAccess.save()
-            return success_response("success", data)
+
+                encoded_id = encode_(user_instance.id)
+                if settings.HOST == "LOCAL":
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                else:
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                response = send_reset_password_link(user_instance.username, user_instance.email, link)
+                if response['status'] == 400:
+                    return bad_response(response['message'])
+                else:
+                    update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
+                    return success_response("success")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -177,9 +198,17 @@ class Create_admin(APIView):
                             if addAccess.is_valid():
                                 addAccess.save()
                             permissionLocationAccess = {}
-
-                update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
-                return success_response("success")
+                encoded_id = encode_(user_instance.id)
+                if settings.HOST == "LOCAL":
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                else:
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
+                response = send_reset_password_link(user_instance.username, user_instance.email, link)
+                if response['status'] == 400:
+                    return bad_response(response['message'])
+                else:
+                    update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
+                    return success_response("success")
             else:
                 return bad_response(serializer.errors)
         except Exception as e:
@@ -631,11 +660,10 @@ class Send_reset_password_link_view(APIView):
             if obj:
                 encoded_id = encode_(obj.id)
                 if settings.HOST == "LOCAL":
-                    link = settings.BASE_URL+"/reset-password/"+str(encoded_id)
+                    link = settings.RESET_PASSWORD_LINK+str(encoded_id)
                 else:
                     link = settings.RESET_PASSWORD_LINK+str(encoded_id)
-                response = send_reset_password_link(obj.username, email, link)    
-                print(encoded_id)
+                response = send_reset_password_link(obj.username, email, link) 
                 update_model_obj(User, {'email':email}, {'updated_at':current_datetime()})
                 if response['status'] == 400:
                     return bad_response(response['message'])
@@ -659,6 +687,7 @@ class Reset_password_view(APIView):
             
             #decoding user id
             decoded_id = decode_(encoded_id)
+            print(decoded_id, '===')
             if not is_obj_exists(User, {'id':decoded_id}):
                 return not_found_response("User does not exists!")
             
@@ -1976,3 +2005,4 @@ class LocationQueuesList_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
