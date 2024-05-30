@@ -11,6 +11,7 @@ urlpatterns = [
     path('create-superadmin/', CreateSuperadmin.as_view()),
     path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
     path('reset-password/', Reset_password_view.as_view()),
+    path('logout-user/<int:pk>', LogOutUser_View.as_view()),
 
 
     #  Create 

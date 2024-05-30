@@ -19,7 +19,7 @@ class CreateSuperadminSerializer(serializers.ModelSerializer):
 class CreateCompanySerializer(serializers.ModelSerializer):
     class Meta:
         model = Companies
-        fields = ['id', 'name', 'email', 'address', 'mobile']
+        fields = ['id', 'name', 'email', 'address', 'mobile', 'allowded_users']
 
     def create(self, validated_data):
         return Companies.objects.create(**validated_data)
@@ -103,7 +103,7 @@ class Update_Company_serializer(serializers.ModelSerializer):
 
     class Meta:
         model = Companies
-        fields = ['id','name','email', 'mobile', 'address']
+        fields = ['id','name','email', 'mobile', 'address', 'allowded_users']
 
 class Update_SubUser_serializer(serializers.ModelSerializer):
     class Meta:

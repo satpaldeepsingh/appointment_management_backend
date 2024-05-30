@@ -65,7 +65,7 @@ class CreateCompany_View(APIView):
 
     def post(self, request):
         try:
-            fields = ['email', 'mobile', 'name', 'address']
+            fields = ['email', 'mobile', 'name', 'address', 'allowded_users']
             payload = request.data.copy()  # Make a mutable copy of the payload
             
             for key in fields:
@@ -104,6 +104,11 @@ class Create_staff(APIView):
             payload['username'] = create_username(payload['email'])
             payload['password'] = "&^^7!f000234**%77^^"
             
+            associated_company = Companies.objects.filter(id=payload['associated_company']).values('allowded_users')[0]
+            checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company']).values().count()
+            if checkCompanyUsers >= associated_company['allowded_users']:
+                print(checkCompanyUsers >= associated_company['allowded_users'])
+                return bad_response("You have exceeded the maximum number of adding users.")
             # creating staff 
             serializer = Create_admin_serializer(data=payload)
             if serializer.is_valid():
@@ -133,6 +138,7 @@ class Create_staff(APIView):
                 else:
                     update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
                     return success_response("success")
+            # return {}
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -157,7 +163,11 @@ class Create_admin(APIView):
             payload = request.data.copy()
             payload['username'] = create_username(payload['email'])
             payload['password'] = "&^^7!f000234**%77^^"
-            
+            associated_company = Companies.objects.filter(id=payload['associated_company']).values('allowded_users')[0]
+            checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company']).values().count()
+            if checkCompanyUsers >= associated_company['allowded_users']:
+                print(checkCompanyUsers >= associated_company['allowded_users'])
+                return bad_response("You have exceeded the maximum number of adding users.")
 
             serializer = Create_admin_serializer(data=payload)
             if serializer.is_valid():
@@ -1894,8 +1904,7 @@ class UpdateCompany_View(APIView):
     def patch(self, request, pk):
         try:
             user_obj = Companies.objects.filter(id=pk).first()
-            if user_obj: 
-                print('here', request.data)   
+            if user_obj:  
                 serializer = Update_Company_serializer(user_obj, data=request.data, partial=True)
                 if serializer.is_valid():
                     serializer.save()
@@ -2006,3 +2015,18 @@ class LocationQueuesList_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+class LogOutUser_View(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, pk):
+        try:
+            userCheck = User.objects.filter(id=pk).values()[0]
+            if userCheck['is_login']:
+                User.objects.filter(id=pk).update(is_login=False)
+                return success_response("success")
+            else:
+                return bad_response('User is not logged in.')
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
