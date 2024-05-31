@@ -616,9 +616,9 @@ class Login_view(APIView):
             if obj.is_login:
                 return bad_response("User is already logged in")
             if obj.is_superuser and not obj.associated_company:
-                data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile)
+                data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
             elif obj.is_superuser and obj.associated_company:
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id )
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -630,7 +630,7 @@ class Login_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
             User.objects.filter(id=obj.id).update(is_login=True)
             return success_response("Login successfull", data)
         except Exception as e:
@@ -1948,7 +1948,7 @@ class GetStaffLocationALlRooms_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 class Logout_View(APIView):
     permission_classes = [IsAuthenticated]
-
+    
     def post(self, request):
         try:
             User.objects.filter(id=request.user.id).update(is_login=False)
@@ -2030,3 +2030,19 @@ class LogOutUser_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
+
+class LogOutDefaultUser_View(APIView):
+    
+    def post(self, request):
+        try:
+            pk = request.data.get('id')
+            print(pk)
+            userCheck = User.objects.filter(id=pk).values()[0]
+            if userCheck['is_login']:
+                User.objects.filter(id=pk).update(is_login=False)
+                return success_response("success")
+            else:
+                return bad_response('User is not logged in.')
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
