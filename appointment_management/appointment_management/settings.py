@@ -101,11 +101,11 @@ else:
         "http://localhost:8000",
         "https://myroomflow.com"
     ]
-    FRONTEND_URL = "http://13.60.18.218" or "https://myroomflow.com"
+    FRONTEND_URL = "https://myroomflow.com"
     BASE_URL = "https://api.myroomflow.com"
     
     IMAGE_BASE_URL = "https://api.myroomflow.com/" 
-    RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/" or "https://myroomflow.com/auth/setup-password/"
+    RESET_PASSWORD_LINK = "https://myroomflow.com/auth/setup-password/"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
