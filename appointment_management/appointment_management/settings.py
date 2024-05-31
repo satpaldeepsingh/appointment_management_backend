@@ -93,20 +93,19 @@ if HOST == "LOCAL":
 else:  
     ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1', 'myroomflow.com', 'api.myroomflow.com']
     CORS_ALLOWED_ORIGINS = [
-        "http://https://api.myroomflow.com",
-        "https://api.myroomflow.com"
+        "https://api.myroomflow.com",
         "http://13.60.18.218",
         "http://13.60.18.218:3000",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:8000",
-        "http://myroomflow.com"
+        "https://myroomflow.com"
     ]
-    FRONTEND_URL = "http://13.60.18.218" or "http://myroomflow.com"
+    FRONTEND_URL = "http://13.60.18.218" or "https://myroomflow.com"
     BASE_URL = "https://api.myroomflow.com"
     
     IMAGE_BASE_URL = "https://api.myroomflow.com/" 
-    RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/" or "http://myroomflow.com/auth/setup-password/"
+    RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/" or "https://myroomflow.com/auth/setup-password/"
 
 
 ROOT_URLCONF = 'appointment_management.urls'
