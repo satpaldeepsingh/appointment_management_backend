@@ -91,9 +91,10 @@ if HOST == "LOCAL":
     RESET_PASSWORD_LINK = "http://127.0.0.1:3000/auth/setup-password/"
 
 else:  
-    ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1', 'myroomflow.com']
+    ALLOWED_HOSTS = ['13.60.18.218','localhost','127.0.0.1', 'myroomflow.com', 'api.myroomflow.com']
     CORS_ALLOWED_ORIGINS = [
-        "http://13.60.18.218:8000",
+        "http://https://api.myroomflow.com",
+        "https://api.myroomflow.com"
         "http://13.60.18.218",
         "http://13.60.18.218:3000",
         "http://localhost:3000",
@@ -102,8 +103,9 @@ else:
         "http://myroomflow.com"
     ]
     FRONTEND_URL = "http://13.60.18.218" or "http://myroomflow.com"
-    BASE_URL = "http://13.60.18.218:8000"
-    IMAGE_BASE_URL = "http://13.60.18.218:8000/" 
+    BASE_URL = "https://api.myroomflow.com"
+    
+    IMAGE_BASE_URL = "https://api.myroomflow.com/" 
     RESET_PASSWORD_LINK = "http://13.60.18.218/auth/setup-password/" or "http://myroomflow.com/auth/setup-password/"
 
 
