@@ -13,7 +13,7 @@ class CreateSuperadmin(APIView):
         try:
             fields = ['email', 'password', 'name']
             payload = request.data.copy()  # Make a mutable copy of the payload
-
+            print(payload)
             # Ensure password has a default value if not provided
             if not payload.get('password') or str(payload['password']).strip() == '':
                 payload['password'] = 'AccessHandle!()09^^'
@@ -29,9 +29,10 @@ class CreateSuperadmin(APIView):
 
             if is_obj_exists(User, {'email': payload['email']}):
                 return bad_response("Email already exists!")
-            checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company'], is_superuser=True).values().count()
-            if checkCompanyUsers >= 1:
-                return bad_response("You can add only one Superuser for the Company.")
+            if payload['associated_company']:
+                checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company'], is_superuser=True).values().count()
+                if checkCompanyUsers >= 1:
+                    return bad_response("You can add only one Superuser for the Company.")
             payload['username'] = create_username(payload['email'])
 
             serializer = CreateSuperadminSerializer(data=payload)
@@ -51,6 +52,9 @@ class CreateSuperadmin(APIView):
                     else:
                         update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
                         return success_response("success")
+                else:
+                    return success_response("success")
+
             else:
                 return bad_response(serializer.errors)  # Return detailed validation errors
 
