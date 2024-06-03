@@ -85,6 +85,21 @@ class Create_staff_serializer(serializers.ModelSerializer):
             password = make_password(validated_data['password'])
         )
 
+class Create_LoginStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserLoginUppdate
+        fields=['id','user', 'login_update']
+
+
+    def create(self, validated_data):
+        return UserLoginUppdate.objects.create(**validated_data)
+    
+class Update_LoginStatusSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = UserLoginUppdate
+        fields = ['login_update']
+
 class Update_SuperAdmin_serializer(serializers.ModelSerializer):
 
     class Meta:

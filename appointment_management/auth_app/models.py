@@ -44,6 +44,10 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
 
     def __str__(self):
         return self.email   
+    
+class UserLoginUppdate(CommonFields):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    login_update=models.TimeField(auto_now_add=True)
 
 class SubUser(CommonFields):
     username = models.CharField(max_length=255, null=True, blank=True)

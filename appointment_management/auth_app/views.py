@@ -372,7 +372,7 @@ class Admin_list_view(APIView):
     def get(self, request):
         try:
             data = []
-            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().exclude(is_superuser=True).reverse()
+            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().exclude(id=request.user.id).reverse()
             
             for i in objects:
                 if i['is_superuser']:
@@ -621,8 +621,10 @@ class Login_view(APIView):
                 return bad_response("User is already logged in")
             if obj.is_superuser and not obj.associated_company:
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
+
             elif obj.is_superuser and obj.associated_company:
                 data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+                
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -635,6 +637,18 @@ class Login_view(APIView):
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
                 data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+            if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
+                updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
+            
+                updateLoginSerializer = UserLoginUppdate.objects.filter(user=obj.id).values('login_update')[0]
+                print(updateLoginSerializer)
+                data['login_update'] = updateLoginSerializer['login_update']
+
+            else:
+                serializer = Create_LoginStatusSerializer(data={'user': obj.id, 'login_update': timezone.now()})
+                if serializer.is_valid():
+                    login_updateSerializer = serializer.save()
+                    data['login_update'] = login_updateSerializer.login_update
             User.objects.filter(id=obj.id).update(is_login=True)
             return success_response("Login successfull", data)
         except Exception as e:
@@ -1362,11 +1376,11 @@ class Update_user_view(APIView):
                     HandlePermissions.objects.filter(user_id=user_instance.id).delete()
                     PermissionsAccessTo.objects.filter(user_id=user_instance.id).delete()
                 # Handle permissions based on the provided permission type
-                # if permissions['permission'] == "superadmin":
-                #     user_instance.is_superuser = True
-                #     user_instance.save()
-                #     return success_response("User updated successfully !!")
-                # else:
+                if permissions['permission'] == "superadmin":
+                    user_instance.is_superuser = True
+                    user_instance.save()
+                    return success_response("User updated successfully !!")
+                else:
                     superPayload = {
                         'permissionName': permissions['permission'],
                         'user_id': user_instance.id,
@@ -1872,7 +1886,7 @@ class getCompanyUsersList_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name')
+        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login')
         return success_response({"data":companyusers})
 
 class getCompanyUserDetails_View(APIView):
@@ -2040,13 +2054,82 @@ class LogOutDefaultUser_View(APIView):
     def post(self, request):
         try:
             pk = request.data.get('id')
-            print(pk)
             userCheck = User.objects.filter(id=pk).values()[0]
-            if userCheck['is_login']:
-                User.objects.filter(id=pk).update(is_login=False)
-                return success_response("success")
-            else:
-                return bad_response('User is not logged in.')
+            User.objects.filter(id=pk).update(is_login=False)
+            return success_response("success")
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class GetLoginInfo(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            userCheck = User.objects.filter(id=request.user.id).values('is_login')[0]
+            userLogin = UserLoginUppdate.objects.filter(user=request.user.id).values('login_update')[0]
+            print(userLogin)
+            return success_response("success", {'login_status':userCheck['is_login'], 'login_update':userLogin['login_update']})
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+class ConfirmLogin_view(APIView):
+    
+    def post(self, request):
+        try:
+            fields = ['email','password']
+            payload = request.data
+            
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key+" is required")
+            if not is_obj_exists(User, {'email':payload['email']}):
+                return not_found_response("User does not exists!")
+
+            obj = get_object_or_404(User, email=payload['email'])
+            if not obj.password:
+                return bad_response("Password is not valid.")
+            user = authenticate(email=payload['email'], password=payload['password'])
+            if user is None:    
+                return bad_response("Password is not valid.")
+            token = get_tokens_for_user(user)
+
+            if obj.is_login:
+                User.objects.filter(id=obj.id).update(is_login=False)
+            if obj.is_superuser and not obj.associated_company:
+                data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
+            elif obj.is_superuser and obj.associated_company:
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+            else:
+                role = ""
+                checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
+                if checkPerm["to_manageUser"] or not checkPerm["to_manageRooms"]:
+                    role = "userAccess"
+                if checkPerm["to_manageRooms"] or not checkPerm["to_manageUser"]:
+                    role = "roomAccess"
+                if checkPerm["to_manageRooms"] and checkPerm["to_manageUser"]:
+                    role = "UserRoomAccess"
+                if checkPerm["permissionName"] == "staff":
+                    role = "staff"
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+            if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
+                updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
+            
+                updateLoginSerializer = UserLoginUppdate.objects.filter(user=obj.id).values('login_update')[0]
+                print(updateLoginSerializer)
+                data['login_update'] = updateLoginSerializer['login_update']
+
+            else:
+                serializer = Create_LoginStatusSerializer(data={'user': obj.id, 'login_update': timezone.now()})
+                if serializer.is_valid():
+                    login_updateSerializer = serializer.save()
+                    data['login_update'] = login_updateSerializer.login_update
+            User.objects.filter(id=obj.id).update(is_login=True)
+            return success_response("Login successfull", data)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
