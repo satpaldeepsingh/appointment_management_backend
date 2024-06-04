@@ -95,7 +95,7 @@ urlpatterns = [
     path('delete-room/<int:id>', DeleteRoom_View.as_view()),
     path('delete-visit-type/<int:id>', DeleteVisitType_View.as_view()),
     path('delete-sub-user/<int:id>', DeleteSubUser_View.as_view()),
-    path('delete-company-user/<int:id>', DeleteCompanyUsers_View.as_view()),
+    path('delete-company/<int:id>', DeleteCompany_View.as_view()),
 
 
     #  Global
@@ -103,10 +103,12 @@ urlpatterns = [
     path('enable-user/<int:id>', Enable_user_view.as_view()),
     path('disable-display-time/<int:pk>', DisableDisplayTime_View.as_view()),
     path('enable-display-time/<int:pk>', EnableDisplayTime_View.as_view()),
-    path('disable-username-required/<int:pk>', DisablUserNameRequired_View.as_view()),
-    path('enable-username-required/<int:pk>', EnablUserNameRequired_View.as_view()),
-
-
+    path('disable-username-required/<int:pk>', DisableUserNameRequired_View.as_view()),
+    path('enable-username-required/<int:pk>', EnableUserNameRequired_View.as_view()),
+    path('disable-company/<int:pk>', DisableCompany_View.as_view()),
+    path('enable-company/<int:pk>', EnableCompany_View.as_view()),
+    path('disable-company-user/<int:pk>', DisableCompanyUser_View.as_view()),
+    path('enable-company-user/<int:pk>', EnableCompanyUser_View.as_view()),
     # LOGOUT 
 
     path('logout/', Logout_View.as_view()),

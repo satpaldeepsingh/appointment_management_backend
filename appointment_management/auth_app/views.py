@@ -610,6 +610,8 @@ class Login_view(APIView):
                 return not_found_response("User does not exists!")
 
             obj = get_object_or_404(User, email=payload['email'])
+            if not obj.is_active:
+                return bad_response("User is inactive.")
             if not obj.password:
                 return bad_response("Password is not valid.")
             user = authenticate(email=payload['email'], password=payload['password'])
@@ -620,10 +622,11 @@ class Login_view(APIView):
             if obj.is_login:
                 return bad_response("User is already logged in")
             if obj.is_superuser and not obj.associated_company:
-                data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
+                if obj.associated_company == None:
+                    data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id, associated_company_name='null')
 
             elif obj.is_superuser and obj.associated_company:
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
                 
             else:
                 role = ""
@@ -636,7 +639,7 @@ class Login_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
             if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
                 updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
             
@@ -1087,8 +1090,6 @@ class GenrateLocationLink_View(APIView):
             fields = ['location']
             payload = request.data
             checkRefId = Location.objects.filter(id=payload['location']).values('refID')[0]
-            if checkRefId['refID'] != None:
-                return bad_response("This Location already has Link to preview Rooms.")
             for key in fields:
                 if not key in payload or str(payload[key]).strip() == '':
                     return bad_response(key + " is required")
@@ -1734,7 +1735,7 @@ class EnableDisplayTime_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
 
-class DisablUserNameRequired_View(APIView):
+class DisableUserNameRequired_View(APIView):
         def post(self, request, pk):
             try:
                 if not is_obj_exists(Location, {'id':pk}):
@@ -1745,7 +1746,7 @@ class DisablUserNameRequired_View(APIView):
                 exc_type, exc_obj, exc_tb = sys.exc_info()
                 return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
-class EnablUserNameRequired_View(APIView):
+class EnableUserNameRequired_View(APIView):
         def post(self, request, pk):
             try:
                 if not is_obj_exists(Location, {'id':pk}):
@@ -1841,8 +1842,10 @@ class GetCompanies_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        subUsers = Companies.objects.filter().values()
-        return success_response({"data":subUsers})
+        company = Companies.objects.filter().values()
+        print(company)
+        return success_response({"data":company})
+    
 class UpdateSuperAdmin_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1861,7 +1864,7 @@ class UpdateSuperAdmin_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-class DeleteCompanyUsers_View(APIView):
+class DeleteCompany_View(APIView):
     permission_classes = [IsAuthenticated]
     
     def delete(self, request, id):
@@ -1886,7 +1889,7 @@ class getCompanyUsersList_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login')
+        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login', 'is_active', 'associated_company__is_active')
         return success_response({"data":companyusers})
 
 class getCompanyUserDetails_View(APIView):
@@ -2090,6 +2093,8 @@ class ConfirmLogin_view(APIView):
                 return not_found_response("User does not exists!")
 
             obj = get_object_or_404(User, email=payload['email'])
+            if not obj.is_active:
+                return bad_response("User is inactive.")
             if not obj.password:
                 return bad_response("Password is not valid.")
             user = authenticate(email=payload['email'], password=payload['password'])
@@ -2102,7 +2107,8 @@ class ConfirmLogin_view(APIView):
             if obj.is_superuser and not obj.associated_company:
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
             elif obj.is_superuser and obj.associated_company:
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+                print(obj)
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -2114,7 +2120,7 @@ class ConfirmLogin_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
             if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
                 updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
             
@@ -2133,3 +2139,59 @@ class ConfirmLogin_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+
+
+class DisableCompany_View(APIView):
+        def post(self, request, pk):
+            try:
+                if not is_obj_exists(Companies, {'id':pk}):
+                    return not_found_response("Company does not exists!")
+                Companies.objects.filter(id=pk).update(is_active=False)
+                User.objects.filter(associated_company=pk).update(is_active=False, is_login=False)
+                return success_response("Company disabled successfully.")
+            except Exception as e:
+                exc_type, exc_obj, exc_tb = sys.exc_info()
+                return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+class EnableCompany_View(APIView):
+        def post(self, request, pk):
+            try:
+                if not is_obj_exists(Companies, {'id':pk}):
+                    return not_found_response("Company does not exists!")
+                Companies.objects.filter(id=pk).update(is_active=True)
+                User.objects.filter(associated_company=pk).update(is_active=True)
+                return success_response("Company enabled successfully.")
+            except Exception as e:
+                exc_type, exc_obj, exc_tb = sys.exc_info()
+                return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+
+class DisableCompanyUser_View(APIView):
+        def post(self, request, pk):
+            try:
+                if not is_obj_exists(User, {'id':pk}):
+                    return not_found_response("Company User does not exists!")
+                checkUser = User.objects.filter(id=pk).values('is_superuser', 'associated_company')[0]
+                if checkUser['is_superuser']:
+                    User.objects.filter(id=pk).update(is_active=False, is_login=False)
+                    User.objects.filter(associated_company=checkUser['associated_company']).update(is_active=False, is_login=False)
+                    return success_response("Company User disabled successfully.")
+            except Exception as e:
+                exc_type, exc_obj, exc_tb = sys.exc_info()
+                return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
+class EnableCompanyUser_View(APIView):
+        def post(self, request, pk):
+            try:
+                if not is_obj_exists(User, {'id':pk}):
+                    return not_found_response("Company Uer does not exists!")
+                checkUser = User.objects.filter(id=pk).values('is_superuser', 'associated_company')[0]
+                if checkUser['is_superuser']:                
+                    User.objects.filter(id=pk).update(is_active=True)
+                    User.objects.filter(associated_company=checkUser['associated_company']).update(is_active=True)
+                return success_response("Company User enabled successfully.")
+            except Exception as e:
+                exc_type, exc_obj, exc_tb = sys.exc_info()
+                return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
