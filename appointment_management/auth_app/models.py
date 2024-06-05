@@ -29,6 +29,7 @@ class Companies(CommonFields):
     email = models.EmailField(verbose_name='Email', max_length=255, unique=True)
     is_active = models.BooleanField(default=True)
     allowded_users = models.IntegerField()
+    logo = models.ImageField(upload_to='media/company/logo', null=True, blank=True)
 
 class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     username = models.CharField(max_length=255, null=True, blank=True)

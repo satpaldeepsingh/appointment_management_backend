@@ -69,7 +69,7 @@ class CreateCompany_View(APIView):
 
     def post(self, request):
         try:
-            fields = ['email', 'mobile', 'name', 'address', 'allowded_users']
+            fields = ['email', 'mobile', 'name', 'address', 'allowded_users', 'logo']
             payload = request.data.copy()  # Make a mutable copy of the payload
             
             for key in fields:
@@ -613,7 +613,7 @@ class Login_view(APIView):
 
             obj = get_object_or_404(User, email=payload['email'])
             if not obj.is_active:
-                return bad_response("User is inactive.")
+                return bad_response("You do not have access as your account is disabled. Please contact your administrator for details.")
             if not obj.password:
                 return bad_response("Password is not valid.")
             user = authenticate(email=payload['email'], password=payload['password'])
@@ -628,7 +628,7 @@ class Login_view(APIView):
                     data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id, associated_company_name='null')
 
             elif obj.is_superuser and obj.associated_company:
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name, logo=image_path(obj.associated_company.logo))
                 
             else:
                 role = ""
@@ -641,7 +641,7 @@ class Login_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name, logo=image_path(obj.associated_company.logo))
             if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
                 updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
             
@@ -1844,9 +1844,10 @@ class GetCompanies_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        company = Companies.objects.filter().values()
-        print(company)
-        return success_response({"data":company})
+        companies = Companies.objects.filter().values()
+        for company in companies:
+            company['logo'] = image_path(company['logo'])
+        return success_response({"data":companies})
     
 class UpdateSuperAdmin_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -1883,8 +1884,10 @@ class GetCompanyDetails_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        subUsers = Companies.objects.filter(id=pk).values()
-        return success_response({"data":subUsers})
+        companies = Companies.objects.filter(id=pk).values()
+        for company in companies:
+            company['logo'] = image_path(company['logo'])
+        return success_response({"data":companies})
     
 
 class getCompanyUsersList_View(APIView):
@@ -1892,6 +1895,7 @@ class getCompanyUsersList_View(APIView):
 
     def get(self, request, pk):
         companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login', 'is_active', 'associated_company__is_active')
+        # for companies in companyusers:
         return success_response({"data":companyusers})
 
 class getCompanyUserDetails_View(APIView):
@@ -2097,7 +2101,7 @@ class ConfirmLogin_view(APIView):
 
             obj = get_object_or_404(User, email=payload['email'])
             if not obj.is_active:
-                return bad_response("User is inactive.")
+                return bad_response("You do not have access as your account is disabled. Please contact your administrator for details.")
             if not obj.password:
                 return bad_response("Password is not valid.")
             user = authenticate(email=payload['email'], password=payload['password'])
@@ -2111,7 +2115,7 @@ class ConfirmLogin_view(APIView):
                 data.update(access_token=token, role="superadmin", name=obj.name, email=obj.email, mobile=obj.mobile, id=obj.id)
             elif obj.is_superuser and obj.associated_company:
                 print(obj)
-                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
+                data.update(access_token=token, role="client", name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name, logo=image_path(obj.associated_company.logo))
             else:
                 role = ""
                 checkPerm =  HandlePermissions.objects.filter(user_id=obj.id).values()[0]
@@ -2123,7 +2127,7 @@ class ConfirmLogin_view(APIView):
                     role = "UserRoomAccess"
                 if checkPerm["permissionName"] == "staff":
                     role = "staff"
-                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name)
+                data.update(access_token=token, role=role, name=obj.name, email=obj.email, mobile=obj.mobile, associated_company=obj.associated_company.id, id=obj.id, associated_company_name=obj.associated_company.name, logo=image_path(obj.associated_company.logo))
             if UserLoginUppdate.objects.filter(user=obj.id).values().exists():
                 updateLogin = UserLoginUppdate.objects.filter(user=obj.id).update(login_update= timezone.now())
             
