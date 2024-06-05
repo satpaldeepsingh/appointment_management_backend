@@ -155,6 +155,7 @@ class Create_admin(APIView):
         try:
             fields = ['name', 'email', 'mobile', 'permission', 'locations', 'associated_company']
             payload = request.data
+            print(payload)
             permissions = json.loads(payload['permission'])
             locations = json.loads(payload['locations'])
             for key in fields:
@@ -382,10 +383,11 @@ class Admin_list_view(APIView):
                 if HandlePermissions.objects.filter(user_id = i['id']).exists():
                     permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
                     locationNames=[]
-                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')[0]
+                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')
                     for jL in locations:
-                        if jL:
-                            locationNames.append(jL)
+                        for j in jL:
+                            if j:
+                                locationNames.append(j)
                     i['locations'] = locationNames
                     i['permission'] = permission['permissionName']
                     data.append(i)
@@ -2005,10 +2007,11 @@ class LocationAdminsList_View(APIView):
                 if HandlePermissions.objects.filter(user_id = i['id']).exists():
                     permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
                     locationNames=[]
-                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')[0]
+                    locations = PermissionsAccessTo.objects.filter(user_id = i['id']).values_list('roomLocation__name', 'staffLocation__name', 'userLocation__name')
                     for jL in locations:
-                        if jL:
-                            locationNames.append(jL)
+                        for j in jL:
+                            if j:
+                                locationNames.append(j)
                     i['locations'] = locationNames
                     i['permission'] = permission['permissionName']
                     data.append(i)
