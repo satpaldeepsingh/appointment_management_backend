@@ -889,12 +889,12 @@ class QueuesList_View(APIView):
             else:
                 dataCheck =  HandlePermissions.objects.filter(user_id=request.user.id).values()[0]
                 if dataCheck['permissionName'] == 'staff':
-                    Loca_tionStaff = PermissionsAccessTo.objects.filter(user_id=request.user.id).values("staffLocation")
-                    for que in Loca_tionStaff:
-                        queuesList = Queues.objects.filter(location=que['staffLocation'])
-                        serializer = QueueList_serializer(queuesList, many=True)
-                        data = serializer.data
-                        return success_response("success", data)
+                    Loca_tionStaff = PermissionsAccessTo.objects.filter(user_id=request.user.id).values_list("staffLocation", flat=True)
+                    # for que in Loca_tionStaff:
+                    queuesList = Queues.objects.filter(location__in=Loca_tionStaff)
+                    serializer = QueueList_serializer(queuesList, many=True)
+                    data = serializer.data
+                    return success_response("success", data)
                 if dataCheck['permissionName'] == 'roomAccess' or dataCheck['permissionName'] == 'UserRoomAccess': 
                     Loca_tionStaff = PermissionsAccessTo.objects.filter(user_id=request.user.id).values("roomLocation")
                     response = []
@@ -975,7 +975,7 @@ class GetStaffsRoomsList_view(APIView):
         try:
             # Fetch the user's staff location details
             location_details = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('staffLocation_id').first()
-
+            print(location_details)
             if location_details:
                 staff_location_id = location_details['staffLocation_id']
                 locationPermissions = Location.objects.filter(id=staff_location_id).values('time_display', 'username_required')[0]
@@ -1160,7 +1160,7 @@ class getUserDetails_View(APIView):
             permission = HandlePermissions.objects.filter(user_id=pk).values('permissionName')[0]
             userDetail['permissionName'] = permission['permissionName']
             if userDetail['permissionName'] == 'staff':
-                locations = PermissionsAccessTo.objects.filter(user_id=pk).values('staffLocation', 'staffLocation__name')[0]
+                locations = PermissionsAccessTo.objects.filter(user_id=pk).values('staffLocation', 'staffLocation__name')
                 userDetail['locations'] = {"StaffLocations":locations}
             elif userDetail['permissionName'] == 'userAccess':
                 locations = PermissionsAccessTo.objects.filter(user_id=pk).values('userLocation', 'userLocation__name')
