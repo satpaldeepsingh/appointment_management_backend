@@ -92,7 +92,7 @@ def send_reset_password_link(username, email, link):
         if settings.SEND_EMAIL == True:
             html_content = render_to_string('reset_password.html',{'link':link, 'username':username})
             msg = EmailMultiAlternatives(
-                subject = 'Reset Your Password',
+                subject = 'Set Your Password',
                 body = 'Click on the following link to set your password',
                 from_email = settings.EMAIL_HOST_USER,
                 to = [email],

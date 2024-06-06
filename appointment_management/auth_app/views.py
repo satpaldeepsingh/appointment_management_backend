@@ -305,7 +305,8 @@ class Create_room_view(APIView):
 
             if not is_obj_exists(Location, {'id': payload['location']}):
                 return not_found_response("Location does not exist!")
-
+            if is_obj_exists(Rooms, {'name': payload['name'], 'queue': payload['queue']}):
+                return not_found_response("Room with this name already exist for that Queue!")
             if not is_obj_exists(Queues, {'id': payload['queue']}):
                 return not_found_response("Queue does not exist!")
 
@@ -373,7 +374,7 @@ class Admin_list_view(APIView):
     def get(self, request):
         try:
             data = []
-            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().exclude(id=request.user.id).reverse()
+            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().reverse()
             
             for i in objects:
                 if i['is_superuser']:
@@ -1998,16 +1999,18 @@ class LocationAdminsList_View(APIView):
 
             # Combine all user IDs into a single set to avoid duplicates
             all_user_ids = set(staff_users) | set(room_users) | set(user_users)
-            if not all_user_ids:
-                return Response({"message": "No users found"}, status=200)
+
 
             # Filter users excluding superusers
-            users = User.objects.filter(id__in=all_user_ids).exclude(is_superuser=True).values().reverse()
-            for i in users:
+            users = User.objects.filter(id__in=all_user_ids).values().reverse()
+            super_users = User.objects.filter(is_superuser=True, associated_company=request.user.associated_company).values().reverse()
+            for i in super_users:
                 if i['is_superuser']:
                     i['permission'] = 'super-admin'
                     data.append(i)
-
+            if not all_user_ids and not super_users:
+                return Response({"message": "No users found"}, status=200)
+            for i in users:
                 if HandlePermissions.objects.filter(user_id = i['id']).exists():
                     permission = HandlePermissions.objects.filter(user_id = i['id']).values('permissionName')[0]
                     locationNames=[]
