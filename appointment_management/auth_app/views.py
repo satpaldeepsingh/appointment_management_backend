@@ -94,6 +94,7 @@ class Create_staff(APIView):
         try:
             fields = ['name','email','mobile', "location_id", "associated_company"]
             payload = request.data
+            locations = json.loads(payload['location_id'])
             
             for k in fields:
                 if not k in payload or str(payload[k]).strip() == '':
@@ -104,6 +105,7 @@ class Create_staff(APIView):
 
             if 'multipart/form-data' in request.content_type:
                 setattr(payload, '_mutable', True)
+            staff_locations = locations['staffLocation']
 
             payload['username'] = create_username(payload['email'])
             payload['password'] = "&^^7!f000234**%77^^"
@@ -124,13 +126,17 @@ class Create_staff(APIView):
                 if permissionsSub.is_valid():
                     permissions_Ins = permissionsSub.save()
                     permissionLocationAccess = {}
-                    permissionLocationAccess['staffLocation'] = payload['location_id']
-                    permissionLocationAccess['user_id'] = user_instance.id
-                    permissionLocationAccess['perm_id'] = permissions_Ins.id
-                    addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
-                    if addAccess.is_valid():
-                        addAccess.save()
-
+                    user_locations = locations['userLocation']
+                    room_locations = locations['roomLocation']
+                    staff_locations = locations['staffLocation']
+                    for user_loc, room_loc, staff_loc in zip_longest(user_locations, room_locations, staff_locations, fillvalue=None):
+                        permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc, 'staffLocation': staff_loc}
+                        permissionLocationAccess['user_id'] = user_instance.id  
+                        permissionLocationAccess['perm_id'] = permissions_Ins.id
+                        addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
+                        if addAccess.is_valid():
+                            addAccess.save()
+                        permissionLocationAccess = {}
                 encoded_id = encode_(user_instance.id)
                 if settings.HOST == "LOCAL":
                     link = settings.RESET_PASSWORD_LINK+str(encoded_id)
@@ -416,13 +422,12 @@ class Staff_list_view(APIView):
             else:
                 staff_member_qs = PermissionsAccessTo.objects.filter(user_id=request.user.id).values('userLocation_id')
                 total_user_locations = []
-
                 for member in staff_member_qs:
                     if member['userLocation_id']:
                         members_qs = PermissionsAccessTo.objects.filter(staffLocation_id=member['userLocation_id']).values("user_id")
                         total_user_locations.extend(members_qs)
 
-                processed_ids = set()  # Set to keep track of processed user IDs
+                processed_ids = set()
                 data = []
                 for check in total_user_locations:
                     for user_id in check.values():
@@ -1120,8 +1125,8 @@ class GetLocationsRoomList_view(APIView):
 
                 queues_data = []
                 for data in queue_list:
-                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	, "bookingType"	, "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
-                    waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
+                    patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	,  "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by('created_at')
+                    waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
                     for patient in patients_active:
                         if patient['patient_status'] == True:
                             patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
@@ -1131,7 +1136,7 @@ class GetLocationsRoomList_view(APIView):
                             visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at', 'ref_status', 'visitType__threshold_time', 'visitType')
                             visitTypesStatus = []
                             if WaitingList.objects.filter(ref_id=patient['patient_id_id']).count() > 0:
-                                dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue", "bookingType", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
+                                dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
                                 for dataWait in dataWaitingList:
                                     if dataWait['waiting_status']:
                                         patirntRoom = PatientsRooms.objects.filter(id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
@@ -1506,12 +1511,25 @@ class EditStaffUser_View(APIView):
                 return bad_response("Your account access has been restricted. For assistance, please contact the administrator.")
 
             location = request.data.get('location')
-
+            locations = json.loads(location)
             # Update user data using serializer
             serializer = Update_user_serializer(user_obj, data=request.data, partial=True)
             if serializer.is_valid():
-                serializer.save()
-                PermissionsAccessTo.objects.filter(user_id=id).update(staffLocation = location)
+                user_instance = serializer.save()
+                PermissionsAccessTo.objects.filter(user_id=user_instance.id).delete()
+
+                permission_id = HandlePermissions.objects.filter(user_id=user_instance.id).values('id')[0]
+                user_locations = locations['userLocation']
+                room_locations = locations['roomLocation']
+                staff_locations = locations['staffLocation']
+                for user_loc, room_loc, staff_loc in zip_longest(user_locations, room_locations, staff_locations, fillvalue=None):
+                    permissionLocationAccess = {'userLocation': user_loc, 'roomLocation': room_loc, 'staffLocation': staff_loc}
+                    permissionLocationAccess['user_id'] = user_instance.id  
+                    permissionLocationAccess['perm_id'] = permission_id['id']
+                    addAccess = PermissionsAccessSerializer(data=permissionLocationAccess)
+                    if addAccess.is_valid():
+                        addAccess.save()
+                    permissionLocationAccess = {}
 
                 return success_response("User updated successfully !!")
             else:
@@ -1958,6 +1976,21 @@ class GetLocationALlRooms_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+class GetLocationsVacantRooms_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            locationID = Location.objects.filter(refID=pk).values('id')[0]
+            roomsList = Rooms.objects.filter(location_id=locationID['id'], status=0)
+            serializer = Rooms_list_serializer(roomsList, many=True)
+            data = serializer.data
+            return success_response("success", data)
+    
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 class GetStaffLocationALlRooms_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -2045,7 +2078,37 @@ class LocationQueuesList_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
+
+class LocationVisitTypesList_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            data = []
+            visittypes = Room_type.objects.filter(location_id=pk).order_by('name')
+            serializer = Types_list_serializer(visittypes, many=True)
+            data = serializer.data
+            return success_response("success", data)
+
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
+class LocationRoomsList_View(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        try:
+            data = []
+            rooms = Rooms.objects.filter(location=pk).order_by('name')
+            serializer = Rooms_list_serializer(rooms, many=True)
+            data = serializer.data
+            return success_response("success", data)
+
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 class LogOutUser_View(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -2205,3 +2268,14 @@ class EnableCompanyUser_View(APIView):
                 exc_type, exc_obj, exc_tb = sys.exc_info()
                 return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
+
+class LocationDetails_View(APIView):
+
+    def get(self, request, pk):
+        try:
+            LocationID = Location.objects.filter(refID=pk).values('name', 'address', 'time_display', 'associated_company_id__name', 'associated_company_id__logo')[0]
+            LocationID['logo'] = image_path(LocationID['associated_company_id__logo'])
+            return success_response("success", LocationID)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

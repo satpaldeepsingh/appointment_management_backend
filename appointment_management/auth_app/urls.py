@@ -45,6 +45,8 @@ urlpatterns = [
     path('companies-list/', GetCompanies_View.as_view()),
     path('all-rooms-list/<int:pk>', GetLocationALlRooms_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
+    path('all-location-vacantrooms/<str:pk>', GetLocationsVacantRooms_View.as_view()),
+
 
 
 
@@ -71,6 +73,9 @@ urlpatterns = [
     path('get-company-user-details/<int:pk>', getCompanyUserDetails_View.as_view()),
     path('location-admin-list/<int:pk>', LocationAdminsList_View.as_view()),
     path('location-queues-list/<int:pk>', LocationQueuesList_View.as_view()),
+    path('location-visittypes-list/<int:pk>', LocationVisitTypesList_View.as_view()),
+    path('location-rooms-list/<int:pk>', LocationRoomsList_View.as_view()),
+    path('location-details/<str:pk>', LocationDetails_View.as_view()),
     
 
 
