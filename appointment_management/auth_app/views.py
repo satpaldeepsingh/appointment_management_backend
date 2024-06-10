@@ -31,7 +31,7 @@ class CreateSuperadmin(APIView):
                 return bad_response("Email already exists!")
             if payload['associated_company']:
                 checkCompanyUsers = User.objects.filter(associated_company=payload['associated_company'], is_superuser=True).values().count()
-                if checkCompanyUsers >= 1:
+                if checkCompanyUsers >= 2:
                     return bad_response("You can add only one Superuser for the Company.")
             payload['username'] = create_username(payload['email'])
 
@@ -69,6 +69,7 @@ class CreateCompany_View(APIView):
 
     def post(self, request):
         try:
+            # ['name', 'email', 'mobile', 'permission', 'locations', 'associated_company']
             fields = ['email', 'mobile', 'name', 'address', 'allowded_users', 'logo']
             payload = request.data.copy()  # Make a mutable copy of the payload
             
@@ -81,8 +82,19 @@ class CreateCompany_View(APIView):
             
             serializers = CreateCompanySerializer(data=payload)
             if serializers.is_valid():
-                serializers.save()
-                return success_response("success", data)
+                comapnySerializer = serializers.save()
+                print(comapnySerializer)
+                payload['location'] = payload['address']
+                payload['username'] = create_username(payload['email'])
+                payload['associated_company'] = comapnySerializer.id
+                payload['password'] = "&^^7!f000234**%77^^"
+                adminSerializer = Create_admin_serializer(data=payload)
+                if adminSerializer.is_valid():
+                    user_instance = adminSerializer.save()
+                    user_instance.is_superuser = True
+                    user_instance.company_view_user = True
+                    user_instance.save()
+                    return success_response("success", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
@@ -380,7 +392,7 @@ class Admin_list_view(APIView):
     def get(self, request):
         try:
             data = []
-            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().reverse()
+            objects = User.objects.filter(associated_company=request.user.associated_company.id).values().exclude(company_view_user=True).reverse()
             
             for i in objects:
                 if i['is_superuser']:
@@ -1913,7 +1925,7 @@ class getCompanyUsersList_View(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, pk):
-        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login', 'is_active', 'associated_company__is_active')
+        companyusers = User.objects.filter(associated_company=pk, is_superuser=True).values('id', 'name', 'email', 'associated_company__name', 'is_login', 'is_active', 'associated_company__is_active').exclude(company_view_user=True)
         # for companies in companyusers:
         return success_response({"data":companyusers})
 
@@ -2036,7 +2048,7 @@ class LocationAdminsList_View(APIView):
 
             # Filter users excluding superusers
             users = User.objects.filter(id__in=all_user_ids).values().reverse()
-            super_users = User.objects.filter(is_superuser=True, associated_company=request.user.associated_company).values().reverse()
+            super_users = User.objects.filter(is_superuser=True, associated_company=request.user.associated_company).values().exclude(company_view_user=True).reverse()
             for i in super_users:
                 if i['is_superuser']:
                     i['permission'] = 'super-admin'
@@ -2276,6 +2288,49 @@ class LocationDetails_View(APIView):
             LocationID = Location.objects.filter(refID=pk).values('name', 'address', 'time_display', 'associated_company_id__name', 'associated_company_id__logo')[0]
             LocationID['logo'] = image_path(LocationID['associated_company_id__logo'])
             return success_response("success", LocationID)
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+
+
+class LoginWithCompnay_view(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        try:
+            fields = ['id']
+            payload = request.data
+            
+            for key in fields:
+                if not key in payload or str(payload[key]).strip() == '':
+                    return bad_response(key+" is required")
+
+            userObj = User.objects.filter(associated_company=payload['id'], company_view_user=True).values('is_active', 'name', 'id', 'is_active', 'email', 'is_login', 'is_superuser', 'associated_company_id', 'associated_company_id__name', 'associated_company_id__logo', 'mobile', 'associated_company_id__name')[0]
+
+            if not userObj['is_active']:
+                return bad_response("You do not have access as your account is disabled. Please contact your administrator for details.")
+
+            user = authenticate(email=userObj['email'], password='&^^7!f000234**%77^^')
+            token = get_tokens_for_user(user)
+
+
+            if userObj['is_superuser'] and userObj['associated_company_id']:
+                data.update(access_token=token, role="client", name=userObj['name'], email=userObj['email'], mobile=userObj['mobile'], associated_company=userObj['associated_company_id'], id=userObj['id'], associated_company_name=userObj['associated_company_id__name'], logo=image_path(userObj['associated_company_id__logo']))
+                
+        
+            if UserLoginUppdate.objects.filter(user=userObj['id']).values().exists():
+                updateLoginSerializer = UserLoginUppdate.objects.filter(user=userObj['id']).values('login_update')[0]
+                data['login_update'] = updateLoginSerializer['login_update']
+
+            else:
+                serializer = Create_LoginStatusSerializer(data={'user': userObj['id'], 'login_update': timezone.now()})
+                if serializer.is_valid():
+                    login_updateSerializer = serializer.save()
+                    data['login_update'] = login_updateSerializer.login_update
+            User.objects.filter(id=userObj['id']).update(is_login=True)
+            return success_response("Login successfull", data)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

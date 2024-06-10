@@ -39,6 +39,7 @@ class User(AbstractBaseUser,PermissionsMixin,CommonFields):
     password = models.CharField(max_length=255, null=True, blank=True, default=None)
     is_active = models.BooleanField(default=True)
     is_login = models.BooleanField(default=False)
+    company_view_user = models.BooleanField(default=False)
     associated_company = models.ForeignKey(Companies, on_delete=models.CASCADE, null=True, blank=True)
     
     USERNAME_FIELD ='email'

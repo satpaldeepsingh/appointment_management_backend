@@ -8,6 +8,7 @@ urlpatterns = [
       
     # Baisc Global 
     path('login/', Login_view.as_view()),
+    path('login-company/', LoginWithCompnay_view.as_view()),
     path('login-confirm/', ConfirmLogin_view.as_view()),
     path('create-superadmin/', CreateSuperadmin.as_view()),
     path('send-reset-password-link/', Send_reset_password_link_view.as_view()),
