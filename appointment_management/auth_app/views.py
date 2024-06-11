@@ -2334,3 +2334,17 @@ class LoginWithCompnay_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+class GetLocationsLinkVacantRooms_View(APIView):
+
+    def get(self, request, pk):
+        try:
+            locationID = Location.objects.filter(refID=pk).values('id')[0]
+            roomsList = Rooms.objects.filter(location_id=locationID['id'], status=0)
+            serializer = Rooms_list_serializer(roomsList, many=True)
+            data = serializer.data
+            return success_response("success", data)
+    
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))

@@ -47,6 +47,7 @@ urlpatterns = [
     path('all-rooms-list/<int:pk>', GetLocationALlRooms_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
     path('all-location-vacantrooms/<str:pk>', GetLocationsVacantRooms_View.as_view()),
+    path('link-location-vacantrooms/<str:pk>', GetLocationsLinkVacantRooms_View.as_view()),
 
 
 
