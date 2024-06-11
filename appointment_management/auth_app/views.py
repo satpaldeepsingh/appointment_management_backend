@@ -2348,3 +2348,24 @@ class GetLocationsLinkVacantRooms_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+        
+
+
+class LinkRooms_list_view(APIView):
+    
+    def get(self, request, pk):
+        data = []
+        try:
+
+            UserLocation = Location.objects.filter(refID=pk).values('id')[0]
+            rooms = Rooms.objects.filter(location=UserLocation['id'])
+            serializer = Rooms_list_serializer(rooms, many=True)
+            data = serializer.data
+            
+            return success_response("success", data)
+
+
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+            
