@@ -6,7 +6,7 @@ from django.urls import re_path
 
 urlpatterns = [
       
-    # Baisc Global 
+    # Baisc Global
     path('login/', Login_view.as_view()),
     path('login-company/', LoginWithCompnay_view.as_view()),
     path('login-confirm/', ConfirmLogin_view.as_view()),
@@ -17,7 +17,7 @@ urlpatterns = [
     path('logout-user/', LogOutDefaultUser_View.as_view()),
 
 
-    #  Create 
+    #  Create
     path('create-company/', CreateCompany_View.as_view()),
     path('create-admin/', Create_admin.as_view()),
     path('create-staff/', Create_staff.as_view()),
@@ -34,7 +34,9 @@ urlpatterns = [
     path('add-waiting-people/', AssignWaiting_person.as_view()),
     path('move-room/', MovePatientsRoom_View.as_view()),
     path('check-additional-visit/', CheckAdditionalVisit_View.as_view()),
-    #  GET 
+
+
+    #  GET
     path('admin-list/', Admin_list_view.as_view()),
     path('staff-list/', Staff_list_view.as_view()),
     path('queues-list/', QueuesList_View.as_view()),
@@ -44,15 +46,11 @@ urlpatterns = [
     path('appointments-list/', GetStaffsRoomsList_view.as_view()),
     path('subusers-list/', SubUserList_view.as_view()),
     path('companies-list/', GetCompanies_View.as_view()),
-    path('all-rooms-list/<int:pk>', GetLocationALlRooms_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
-    path('all-location-vacantrooms/<str:pk>', GetLocationsVacantRooms_View.as_view()),
-    path('link-location-vacantrooms/<str:pk>', GetLocationsLinkVacantRooms_View.as_view()),
-    path('link-rooms-list/<str:pk>', LinkRooms_list_view.as_view()),
+    # path('profile-details/', ProfileDetails_View.as_view()),
 
 
-
-    # GET ON PK 
+    # GET ON PK
     path('queues-list/<int:pk>', LocationQueueList_View.as_view()),
     path('visit-type/<int:pk>', RoomTypesList_view.as_view()),
     path('location-types/<int:pk>', LocationVisitType_View.as_view()),
@@ -78,7 +76,10 @@ urlpatterns = [
     path('location-visittypes-list/<int:pk>', LocationVisitTypesList_View.as_view()),
     path('location-rooms-list/<int:pk>', LocationRoomsList_View.as_view()),
     path('location-details/<str:pk>', LocationDetails_View.as_view()),
-    
+    path('all-location-vacantrooms/<str:pk>', GetLocationsVacantRooms_View.as_view()),
+    path('link-location-vacantrooms/<str:pk>', GetLocationsLinkVacantRooms_View.as_view()),
+    path('link-rooms-list/<str:pk>', LinkRooms_list_view.as_view()),
+    path('all-rooms-list/<int:pk>', GetLocationALlRooms_View.as_view()),
 
 
     #  UPDATE
@@ -92,10 +93,8 @@ urlpatterns = [
     path('update-companyuser/<int:pk>', UpdateCompanyUser_View.as_view()),
     path('update-company/<int:pk>', UpdateCompany_View.as_view()),
 
-    
 
-    # DELETE 
-
+    # DELETE
     path('delete-user/<int:id>', DeleteUser_View.as_view()),
     path('delete-location/<int:id>', DeleteLocation_View.as_view()),
     path('delete-queue/<int:id>', DeleteQueue_View.as_view()),
@@ -116,30 +115,10 @@ urlpatterns = [
     path('enable-company/<int:pk>', EnableCompany_View.as_view()),
     path('disable-company-user/<int:pk>', DisableCompanyUser_View.as_view()),
     path('enable-company-user/<int:pk>', EnableCompanyUser_View.as_view()),
-    # LOGOUT 
 
+
+    # LOGOUT
     path('logout/', Logout_View.as_view()),
     path('login-info/', GetLoginInfo.as_view())
-
-
-
-
-    
-    
-    
-
-
-
-
-
-
-
-
-
-
-
-    # path('test/', Test_view.as_view()),
-
-
 
 ]

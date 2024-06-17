@@ -62,8 +62,6 @@ class CreateSuperadmin(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(f"{str(e)} in line {str(exc_tb.tb_lineno)}")
 
-
-           
 class CreateCompany_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -98,6 +96,8 @@ class CreateCompany_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
+
 """ Create Admin's Staff """
 class Create_staff(APIView):
     permission_classes = [IsAuthenticated]
@@ -113,7 +113,6 @@ class Create_staff(APIView):
                     return bad_response(k+" is required")            
             if is_obj_exists(User, {'email':payload['email']}):
                 return bad_response("Email already exists!")
-
 
             if 'multipart/form-data' in request.content_type:
                 setattr(payload, '_mutable', True)
@@ -160,11 +159,11 @@ class Create_staff(APIView):
                 else:
                     update_model_obj(User, {'email': payload['email']}, {'updated_at': current_datetime()})
                     return success_response("success")
-            # return {}
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
            
+
 """ Create Admin with location and assign location to admin """
 class Create_admin(APIView):
     permission_classes = [IsAuthenticated]
@@ -248,7 +247,6 @@ class Create_admin(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
 
-
 class CreateSubUser(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -306,7 +304,8 @@ class Create_location(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-             
+
+   
 """ Create Room """
 class Create_room_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -350,6 +349,8 @@ class Create_room_view(APIView):
 
         except Exception as e:
             return bad_response(str(e) + " in line " + str(sys.exc_info()[2].tb_lineno))
+
+
 """ Create Room Type """
 class Room_type_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -384,7 +385,7 @@ class Room_type_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Get List ##################
+
 """ Admin list """
 class Admin_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -414,7 +415,8 @@ class Admin_list_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
+
+         
 """ Staff list """
 class Staff_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -457,7 +459,8 @@ class Staff_list_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
+
+      
 """ Location list """
 class Location_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -519,7 +522,8 @@ class Location_list_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-            
+
+
 """ Room Types list """
 class Room_type_list_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -614,7 +618,7 @@ class Rooms_list_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
-################## Login ##################
+
 """ Login for all roles """
 class Login_view(APIView):
     
@@ -677,8 +681,8 @@ class Login_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-################## Profile ##################
+
+
 """ Login for all roles """
 class Profile_view(APIView):
     permission_classes = [IsAuthenticated]
@@ -694,7 +698,7 @@ class Profile_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
           
-################## Reset Password ##################
+
 """ Send link to with username to set password """
 class Send_reset_password_link_view(APIView):
 
@@ -722,7 +726,8 @@ class Send_reset_password_link_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
+
+
 """ Reset Password """
 class Reset_password_view(APIView):
 
@@ -755,7 +760,6 @@ class Reset_password_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Update ##################
 
 """ Update Room """
 class Update_room_view(APIView):
@@ -977,7 +981,7 @@ class RoomTypesList_view(APIView):
     def get(self, request, pk):
         data = []
         try: 
-            rooms = RoomsVisitType.objects.filter(roomId=pk)
+            rooms = RoomsVisitType.objects.filter(roomId=pk).order_by('visitType__name')
             serializer = RoomTypesList_Serializer(rooms, many=True)
             data = serializer.data
             return success_response("success", data)
@@ -1627,7 +1631,7 @@ class GetQueueVisitTypes_View(APIView):
             queue = Queues.objects.filter(id=pk).values()[0]
             rooms = Rooms.objects.filter(queue=queue['id']).values_list('id')
             roomTypes = RoomsVisitType.objects.filter(roomId__in=rooms).values_list('visitType')
-            room_types = Room_type.objects.filter(id__in=roomTypes).values()
+            room_types = Room_type.objects.filter(id__in=roomTypes).values().order_by('name')
             
             print(roomTypes)
             # print(room_types)
@@ -2369,3 +2373,17 @@ class LinkRooms_list_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
+
+# class ProfileDetails_View(APIView):
+#     permission_classes = [IsAuthenticated]
+    
+#     def get(self, request):
+#         data = []
+#         try:
+#             print(request.user.id)
+#             data = User.objects.filter(id=request.user.id).values()[0]
+#             return success_response("success", data)
+#         except Exception as e:
+#             exc_type, exc_obj, exc_tb = sys.exc_info()
+#             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+                     
