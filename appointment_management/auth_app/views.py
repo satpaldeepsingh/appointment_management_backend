@@ -1246,7 +1246,13 @@ class GetVisitTypeDetail_View(APIView):
 
     def get(self, request, pk):
         try:
-            getRoomTypes = Room_type.objects.filter(pk=pk).values('name', 'color', 'location_id_id__name', 'location_id_id', 'threshold_time', 'additional_visit')[0]
+            getRoomTypes = Room_type.objects.filter(pk=pk).values('id', 'name', 'color', 'location_id_id__name', 'location_id_id', 'threshold_time', 'additional_visit')[0]
+            roomdetails = RoomsVisitType.objects.filter(visitType=pk).values('roomId__name')
+            print(roomdetails)
+            roomsArray = []
+            for room in roomdetails:
+                roomsArray.append(room['roomId__name'])
+            getRoomTypes['rooms'] = roomsArray
             return success_response("success", data=getRoomTypes)
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
