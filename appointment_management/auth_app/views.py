@@ -2,8 +2,8 @@ from appointment_management.package import *
 from .helper import *
 import json
 from itertools import zip_longest
+from django.utils.timezone import now
 data = {}
-from django.views.decorators.csrf import csrf_exempt
 ################## Create ##################
 """ Create SuperAdmin """
 # views.py
@@ -683,7 +683,6 @@ class Login_view(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
 
-""" Login for all roles """
 class Profile_view(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -788,9 +787,10 @@ class Update_room_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Disable and Enable User ##################
+
 """ Disable User """
 class Disable_user_view(APIView):
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, id):
         try:
@@ -802,8 +802,10 @@ class Disable_user_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
+
 """ Enable User """
 class Enable_user_view(APIView):
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, id):
         try:
@@ -815,8 +817,10 @@ class Enable_user_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-################## Assign Patient ##################
+
 class Assign_patient_view(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         try:
             fields = ["queue", "room_id", "type_id", "username_required"]
@@ -840,6 +844,7 @@ class Assign_patient_view(APIView):
             if not patient_name and not payload["username_required"]:
                 patient_name = Genrate_id()
             payload['patient_name'] = patient_name
+            payload['ref_admin'] = request.user.id
             print(payload)
             serializer = CheckInPatientSerializer(data=payload)
             if serializer.is_valid():
@@ -872,10 +877,7 @@ class Assign_patient_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-    
-    
-################## Assign Patient ##################
-    
+
 class createQueueView(APIView):
 
     def post(self, request):
@@ -893,7 +895,6 @@ class createQueueView(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 class QueuesList_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -948,7 +949,6 @@ class LocationQueueList_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
 
-################## Test ##################
 class Test_view(APIView):
 
     def post(self, request):
@@ -959,7 +959,6 @@ class Test_view(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
 class QueueRoomList_view(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -1030,7 +1029,6 @@ class GetStaffsRoomsList_view(APIView):
                 return Response({'error': 'User has no assigned staff location'}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
 
 class AddVisitType(APIView):
     permission_classes = [IsAuthenticated]
@@ -1105,7 +1103,6 @@ class CheckOutRoom_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class GenrateLocationLink_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1125,7 +1122,6 @@ class GenrateLocationLink_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
 class GetLocationsRoomList_view(APIView):
 
     def get(self, request, pk):
@@ -1170,8 +1166,6 @@ class GetLocationsRoomList_view(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-
-
 class getUserDetails_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1199,7 +1193,6 @@ class getUserDetails_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 class UpdateUserDetails(APIView):
     permission_classes = [IsAuthenticated]
@@ -1460,7 +1453,6 @@ class DeleteUser_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class DeleteLocation_View(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -1472,7 +1464,6 @@ class DeleteLocation_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 class DeleteQueue_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -1498,7 +1489,6 @@ class DeleteRoom_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class DeleteVisitType_View(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -1510,7 +1500,6 @@ class DeleteVisitType_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 class EditStaffUser_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -1554,7 +1543,6 @@ class EditStaffUser_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e) + " in line " + str(exc_tb.tb_lineno))
  
-
 class QueueVisitTypes_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1569,7 +1557,6 @@ class QueueVisitTypes_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
 class AssignWaiting_person(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1606,7 +1593,6 @@ class AssignWaiting_person(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
     
-    
 class GetQueueRooms_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1622,7 +1608,6 @@ class GetQueueRooms_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
     
-
 class GetQueueVisitTypes_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1661,7 +1646,7 @@ class MovePatientsRoom_View(APIView):
             
             print(reference_patient)
             # Create CheckInPatient record
-            new_payload = {'patient_name': waiting['patient_name']}
+            new_payload = {'patient_name': waiting['patient_name'], 'ref_admin': request.user.id}
             serializer = CheckInPatientSerializer(data=new_payload)
             if serializer.is_valid():
                 checkSerializer = serializer.save()
@@ -1716,17 +1701,17 @@ class GetLocationRoom_view(APIView):
             queues_data = []
             for data in queue_list:
                 patients_active = PatientsRooms.objects.filter(queue=data.id).values("id", "queue_id__name"	,  "patient_status"	, "patient_id_id"	, "queue_id"	, "room_id", "room_id__name", "ref_id", "ref_status").order_by("created_at")
-                waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name")
+                waitingList = WaitingList.objects.filter(queue=data.id, waiting_status=1).values("id","patient_name", "queue", "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__room_id_id__name", "ref_id__ref_admin_id__name")
                 for patient in patients_active:
                     if patient['patient_status'] == True:
-                        patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name')[0]
+                        patients_details = CheckInPatient.objects.filter(id=patient['patient_id_id']).values('id', 'patient_name', 'ref_admin__name')[0]
                         # completedORActive = PatientsRooms.objects.filter(ref_id=patient['ref_id']).values()[0]
                         # print(patient)
 
                         visit_types = VisitTypes.objects.filter(patient_id=patient['patient_id_id']).values('visitType__name', 'start_time', 'end_time', 'visitType__color', 'id', 'created_at', 'ref_status', 'visitType__threshold_time', 'visitType')
                         visitTypesStatus = []
                         if WaitingList.objects.filter(ref_id=patient['patient_id_id']).count() > 0:
-                            dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue",  "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name")
+                            dataWaitingList = WaitingList.objects.filter(ref_id=patient['patient_id_id']).values("id","patient_name", "queue",  "visitType__name", "visitType", "ref_id", "ref_status", "ref_id__patientsrooms__id", "visitType__color", "waiting_status", "queue__name", "ref_id__ref_admin_id")
                             for dataWait in dataWaitingList:
                                 if dataWait['waiting_status']:
                                     patirntRoom = PatientsRooms.objects.filter(id=dataWait["ref_id__patientsrooms__id"]).values("room_id__name").last()
@@ -1755,7 +1740,6 @@ class DisableDisplayTime_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 
 class EnableDisplayTime_View(APIView):
@@ -1834,7 +1818,6 @@ class SubUserList_view(APIView):
         subUsers = SubUser.objects.filter(refUser=request.user.id).values()
         return success_response({"data":subUsers})
 
-
 class SubUser_view(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1883,7 +1866,8 @@ class GetCompanies_View(APIView):
         for company in companies:
             company['logo'] = image_path(company['logo'])
         return success_response({"data":companies})
-    
+
+   
 class UpdateSuperAdmin_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1914,7 +1898,6 @@ class DeleteCompany_View(APIView):
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
 
-
 class GetCompanyDetails_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -1939,7 +1922,6 @@ class getCompanyUserDetails_View(APIView):
     def get(self, request, pk):
         companyusers = User.objects.filter(id=pk).values('id', 'name', 'email')
         return success_response({"data":companyusers})
-    
 
 class UpdateCompanyUser_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -1958,7 +1940,6 @@ class UpdateCompanyUser_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-    
 
 class UpdateCompany_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -1976,7 +1957,6 @@ class UpdateCompany_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
 
 class GetLocationALlRooms_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -2007,6 +1987,7 @@ class GetLocationsVacantRooms_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
 class GetStaffLocationALlRooms_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -2023,6 +2004,7 @@ class GetStaffLocationALlRooms_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
 class Logout_View(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -2077,8 +2059,6 @@ class LocationAdminsList_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-
 
 class LocationQueuesList_View(APIView):
     permission_classes = [IsAuthenticated]
@@ -2110,7 +2090,6 @@ class LocationVisitTypesList_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class LocationRoomsList_View(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -2125,6 +2104,7 @@ class LocationRoomsList_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+
 class LogOutUser_View(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -2140,7 +2120,6 @@ class LogOutUser_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 
-
 class LogOutDefaultUser_View(APIView):
     
     def post(self, request):
@@ -2152,7 +2131,6 @@ class LogOutDefaultUser_View(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
 
 class GetLoginInfo(APIView):
     permission_classes = [IsAuthenticated]
@@ -2167,7 +2145,6 @@ class GetLoginInfo(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
 class ConfirmLogin_view(APIView):
     
     def post(self, request):
@@ -2227,8 +2204,6 @@ class ConfirmLogin_view(APIView):
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-        
-
 
 class DisableCompany_View(APIView):
         def post(self, request, pk):
@@ -2253,8 +2228,6 @@ class EnableCompany_View(APIView):
             except Exception as e:
                 exc_type, exc_obj, exc_tb = sys.exc_info()
                 return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
-
-
 
 class DisableCompanyUser_View(APIView):
         def post(self, request, pk):
@@ -2284,7 +2257,6 @@ class EnableCompanyUser_View(APIView):
                 exc_type, exc_obj, exc_tb = sys.exc_info()
                 return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
-
 class LocationDetails_View(APIView):
 
     def get(self, request, pk):
@@ -2296,9 +2268,6 @@ class LocationDetails_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
-
-
 class LoginWithCompnay_view(APIView):
     permission_classes = [IsAuthenticated]
     
@@ -2353,37 +2322,52 @@ class GetLocationsLinkVacantRooms_View(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
         
-
-
 class LinkRooms_list_view(APIView):
     
     def get(self, request, pk):
         data = []
         try:
-
             UserLocation = Location.objects.filter(refID=pk).values('id')[0]
             rooms = Rooms.objects.filter(location=UserLocation['id'])
             serializer = Rooms_list_serializer(rooms, many=True)
             data = serializer.data
-            
             return success_response("success", data)
-
-
         except Exception as e:
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
             
-
-# class ProfileDetails_View(APIView):
-#     permission_classes = [IsAuthenticated]
+class DailyReportFor_user(APIView):
+    permission_classes = [IsAuthenticated]
     
-#     def get(self, request):
-#         data = []
-#         try:
-#             print(request.user.id)
-#             data = User.objects.filter(id=request.user.id).values()[0]
-#             return success_response("success", data)
-#         except Exception as e:
-#             exc_type, exc_obj, exc_tb = sys.exc_info()
-#             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+    def get(self, request):
+        data = []
+        try:
+            today = now().date()
+            print(today, request.user.id)
+            patients=CheckInPatient.objects.filter(created_at__date= today, ref_admin=request.user.id).values('id', 'created_at', 'patient_name', 'ref_admin_id__name' )
+            for i, patient in enumerate(patients):
+                details = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'visitType__location_id__name', 'patient_id', 'ref_status')
+                details_status = PatientsRooms.objects.filter(patient_id=patient['id']).values('patient_status')[0]
+                if details:
+                    VisitTypesArray = []
+                    locationsArray = []
+                    for detail in details:
+                        for key, dataValue in detail.items():
+                            if key == 'visitType__name':
+                                VisitTypesArray.append(dataValue)
+                            if key == 'visitType__location_id__name':
+                                locationsArray.append(dataValue)
+                        if len(VisitTypesArray) <= 0:
+                            patients.remove(patient)
+                        patient['visitTypes'] = VisitTypesArray
+                        patient['location'] = locationsArray
+                        patient['status'] = details_status['patient_status']
+                    data.append(patient)
+                else:
+                    print(f"Removing patient with ID {patient['id']} because no details were found.")
+            countLength = {'total_patients': len(data)}
+            return success_response("success", data={'patients': data, 'total_patients': countLength})
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
                      

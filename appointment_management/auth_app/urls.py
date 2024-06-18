@@ -1,8 +1,6 @@
-from django.urls import path, include
+from django.urls import path
 from .views import *
-from . import views
 
-from django.urls import re_path
 
 urlpatterns = [
       
@@ -47,7 +45,7 @@ urlpatterns = [
     path('subusers-list/', SubUserList_view.as_view()),
     path('companies-list/', GetCompanies_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
-    # path('profile-details/', ProfileDetails_View.as_view()),
+    path('daily-report/', DailyReportFor_user.as_view()),
 
 
     # GET ON PK

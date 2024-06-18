@@ -129,6 +129,7 @@ ReferenceStatus = [
 ]
 class CheckInPatient(CommonFields):
     patient_name = models.CharField(max_length=255)
+    ref_admin = models.ForeignKey(User, on_delete=models.CASCADE)
 
 
 class PatientsRooms(CommonFields):

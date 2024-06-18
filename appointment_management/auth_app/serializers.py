@@ -240,7 +240,7 @@ class CheckInPatientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CheckInPatient
-        fields = ["patient_name"]
+        fields = ["patient_name", "ref_admin"]
 
     def create(self, validated_data):
         return CheckInPatient.objects.create(**validated_data)
