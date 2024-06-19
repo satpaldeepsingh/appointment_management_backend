@@ -15,7 +15,7 @@ urlpatterns = [
     path('logout-user/', LogOutDefaultUser_View.as_view()),
 
 
-    #  Create
+    #  POST
     path('create-company/', CreateCompany_View.as_view()),
     path('create-admin/', Create_admin.as_view()),
     path('create-staff/', Create_staff.as_view()),
@@ -32,6 +32,7 @@ urlpatterns = [
     path('add-waiting-people/', AssignWaiting_person.as_view()),
     path('move-room/', MovePatientsRoom_View.as_view()),
     path('check-additional-visit/', CheckAdditionalVisit_View.as_view()),
+    path('send-daily-report-to-superuser/', SendDailyReport_ToSuperAdmin.as_view()),
 
 
     #  GET

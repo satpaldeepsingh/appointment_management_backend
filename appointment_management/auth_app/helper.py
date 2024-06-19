@@ -103,7 +103,26 @@ def send_reset_password_link(username, email, link):
     except Exception as e:
         exc_type, exc_obj, exc_tb = sys.exc_info()
         return error_message(str(e)+" in line "+str(exc_tb.tb_lineno))
-    
+
+
+def SendDailyReportLink(username, email, link):
+    try:
+        if settings.SEND_EMAIL == True:
+            html_content = render_to_string('senddetailsLink.html',{'link':link, 'username':username})
+            # html_content = f"<a href={link} >Test</a>"
+            msg = EmailMultiAlternatives(
+                subject = 'Daily Report',
+                body = 'Daily Report of the admin.',
+                from_email = settings.EMAIL_HOST_USER,
+                to = [email],
+            )
+            response = send_email(html_content, msg)
+            return response
+        return success_message()
+    except Exception as e:
+        exc_type, exc_obj, exc_tb = sys.exc_info()
+        return error_message(str(e)+" in line "+str(exc_tb.tb_lineno))
+
 def Genrate_id():
     ID = uuid.uuid4()
     return str(ID)[:8] 

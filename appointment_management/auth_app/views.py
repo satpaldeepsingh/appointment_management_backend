@@ -2367,7 +2367,10 @@ class DailyReportFor_user(APIView):
                             patients.remove(patient)
                         patient['visitTypes'] = VisitTypesArray
                         patient['location'] = locationsArray
-                        patient['status'] = details_status['patient_status']
+                        if details_status['patient_status']:
+                            patient['status'] = 'Checked In'
+                        else:
+                            patient['status'] = 'Checked Out    '
                     data.append(patient)
                 else:
                     print(f"Removing patient with ID {patient['id']} because no details were found.")
@@ -2377,3 +2380,26 @@ class DailyReportFor_user(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
                      
+
+class SendDailyReport_ToSuperAdmin(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        try:
+            fields = ['csvUrl']
+            payload = request.data
+            print(payload)
+            for k in fields:
+                if not k in payload or str(payload[k]).strip() == '':
+                    return bad_response(k+" is required")  
+            userSuperAdmin = User.objects.filter(id=request.user.id).values('associated_company', 'username')[0]
+            superAdminEmail = User.objects.filter(is_superuser=True, associated_company=userSuperAdmin['associated_company']).values('email')[0]
+            response = SendDailyReportLink(userSuperAdmin['username'], superAdminEmail['email'] , payload['csvUrl'])
+            if response['status'] == 400:
+                return bad_response(response['message'])
+            else:
+                return success_response("Email is Sent to client successfully!")
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
+    
