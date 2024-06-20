@@ -1,0 +1,3 @@
+id,Patient Name,User,Visit Types,Location,Status
+102,ER334DJ,Test Superadmin,['Visit Type1'],['Test'],Checked Out    
+103,EEDFW,Test Superadmin,"['Visit Type1', 'Visit Type1']","['Test', 'Test']",Checked Out    

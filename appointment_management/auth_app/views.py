@@ -3,6 +3,8 @@ from .helper import *
 import json
 from itertools import zip_longest
 from django.utils.timezone import now
+import csv
+import tempfile
 data = {}
 ################## Create ##################
 """ Create SuperAdmin """
@@ -2386,15 +2388,39 @@ class SendDailyReport_ToSuperAdmin(APIView):
     
     def post(self, request):
         try:
-            fields = ['csvUrl']
+            fields = ['csvJsonData']
             payload = request.data
-            print(payload)
             for k in fields:
                 if not k in payload or str(payload[k]).strip() == '':
-                    return bad_response(k+" is required")  
+                    return bad_response(k+" is required")
+            employee_data = payload['csvJsonData']
+            data_file = open('data_file.csv', 'w')
+            
+
+            csv_writer = csv.writer(data_file)
+
+            count = 0
+            
+            for emp in employee_data:
+                emp['Patient Name'] = emp['patient_name']
+                emp['User'] = emp['ref_admin_id__name']
+                emp['Visit Types'] = emp['visitTypes']
+                emp['Location'] = emp['location']
+                emp['Status'] = emp['status']
+                del emp['created_at'], emp['patient_name'], emp['ref_admin_id__name'], emp['visitTypes'], emp['location'], emp['status']
+                if count == 0:
+                    header = emp.keys()
+                    csv_writer.writerow(header)
+                    count += 1
+            
+                csv_writer.writerow(emp.values())
+            
+            data_file.close()
+            csvLink = image_path(data_file.name)
+            defaultLogo = image_path('DefaultImage.jpg')
             userSuperAdmin = User.objects.filter(id=request.user.id).values('associated_company', 'username')[0]
             superAdminEmail = User.objects.filter(is_superuser=True, associated_company=userSuperAdmin['associated_company']).values('email')[0]
-            response = SendDailyReportLink(userSuperAdmin['username'], superAdminEmail['email'] , payload['csvUrl'])
+            response = SendDailyReportLink(userSuperAdmin['username'], superAdminEmail['email'] ,csvLink, defaultLogo)
             if response['status'] == 400:
                 return bad_response(response['message'])
             else:

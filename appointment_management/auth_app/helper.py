@@ -105,11 +105,10 @@ def send_reset_password_link(username, email, link):
         return error_message(str(e)+" in line "+str(exc_tb.tb_lineno))
 
 
-def SendDailyReportLink(username, email, link):
+def SendDailyReportLink(username, email, link, defaultLogo):
     try:
         if settings.SEND_EMAIL == True:
-            html_content = render_to_string('senddetailsLink.html',{'link':link, 'username':username})
-            # html_content = f"<a href={link} >Test</a>"
+            html_content = render_to_string('senddetailsLink.html',{'link':link, 'username':username, 'defaultLogo': defaultLogo})
             msg = EmailMultiAlternatives(
                 subject = 'Daily Report',
                 body = 'Daily Report of the admin.',
