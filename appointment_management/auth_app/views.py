@@ -2347,12 +2347,12 @@ class LinkRooms_list_view(APIView):
 class DailyReportFor_user(APIView):
     permission_classes = [IsAuthenticated]
     
-    def get(self, request):
+    def get(self, request, pk):
         data = []
         try:
-            today = now().date()
-            print(today, request.user.id)
-            patients=CheckInPatient.objects.filter(created_at__date= today, ref_admin=request.user.id).values('id', 'created_at', 'patient_name', 'ref_admin_id__name' )
+            # today = now().date()
+            # print(today, request.user.id)
+            patients=CheckInPatient.objects.filter(created_at__date= pk, ref_admin=request.user.id).values('id', 'created_at', 'patient_name', 'ref_admin_id__name' )
             for i, patient in enumerate(patients):
                 details = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'visitType__location_id__name', 'patient_id', 'ref_status')
                 details_status = PatientsRooms.objects.filter(patient_id=patient['id']).values('patient_status')[0]
@@ -2382,7 +2382,42 @@ class DailyReportFor_user(APIView):
             exc_type, exc_obj, exc_tb = sys.exc_info()
             return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
                      
-
+class DailyUserReportFor_user(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, pk):
+        data = []
+        try:
+            user = request.data.get('user')
+            patients=CheckInPatient.objects.filter(created_at__date= pk, ref_admin=user).values('id', 'created_at', 'patient_name', 'ref_admin_id__name' )
+            for i, patient in enumerate(patients):
+                details = VisitTypes.objects.filter(patient_id=patient['id']).values('visitType__name', 'visitType__location_id__name', 'patient_id', 'ref_status')
+                details_status = PatientsRooms.objects.filter(patient_id=patient['id']).values('patient_status')[0]
+                if details:
+                    VisitTypesArray = []
+                    locationsArray = []
+                    for detail in details:
+                        for key, dataValue in detail.items():
+                            if key == 'visitType__name':
+                                VisitTypesArray.append(dataValue)
+                            if key == 'visitType__location_id__name':
+                                locationsArray.append(dataValue)
+                        if len(VisitTypesArray) <= 0:
+                            patients.remove(patient)
+                        patient['visitTypes'] = VisitTypesArray
+                        patient['location'] = locationsArray
+                        if details_status['patient_status']:
+                            patient['status'] = 'Checked In'
+                        else:
+                            patient['status'] = 'Checked Out    '
+                    data.append(patient)
+                else:
+                    print(f"Removing patient with ID {patient['id']} because no details were found.")
+            countLength = {'total_patients': len(data)}
+            return success_response("success", data={'patients': data, 'total_patients': countLength})
+        except Exception as e:
+            exc_type, exc_obj, exc_tb = sys.exc_info()
+            return bad_response(str(e)+" in line "+str(exc_tb.tb_lineno))
 class SendDailyReport_ToSuperAdmin(APIView):
     permission_classes = [IsAuthenticated]
     

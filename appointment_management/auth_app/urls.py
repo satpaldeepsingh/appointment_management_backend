@@ -46,12 +46,13 @@ urlpatterns = [
     path('subusers-list/', SubUserList_view.as_view()),
     path('companies-list/', GetCompanies_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
-    path('daily-report/', DailyReportFor_user.as_view()),
+    path('daily-report/<str:pk>', DailyReportFor_user.as_view()),
+    path('daily-user-report/<str:pk>', DailyUserReportFor_user.as_view()),
 
 
     # GET ON PK
     path('queues-list/<int:pk>', LocationQueueList_View.as_view()),
-    path('visit-type/<int:pk>', RoomTypesList_view.as_view()),
+    path('visit-type/<int:pk>', RoomTypesList_view.as_view()),  
     path('location-types/<int:pk>', LocationVisitType_View.as_view()),
     path('update-room-type/<int:id>', Update_room_type_view.as_view()),
     path('room-list/<int:pk>', QueueRoomList_view.as_view()),
