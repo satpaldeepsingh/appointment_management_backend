@@ -46,8 +46,9 @@ urlpatterns = [
     path('subusers-list/', SubUserList_view.as_view()),
     path('companies-list/', GetCompanies_View.as_view()),
     path('all-staffrooms-list/', GetStaffLocationALlRooms_View.as_view()),
-    path('daily-report/<str:pk>', DailyReportFor_user.as_view()),
+    path('daily-report/<int:pk>', DailyReportFor_user.as_view()),
     path('daily-user-report/<str:pk>', DailyUserReportFor_user.as_view()),
+    path('report-range/<int:pk>', DailyReportRangeFor_user.as_view()),
 
 
     # GET ON PK
