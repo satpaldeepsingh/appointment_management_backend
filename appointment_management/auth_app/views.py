@@ -541,12 +541,13 @@ class Room_type_list_view(APIView):
                 data = serializer.data
                 return success_response("success", data)
             else:
-                location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values('roomLocation_id')
+                location = PermissionsAccessTo.objects.filter(user_id_id=request.user.id).values_list('roomLocation_id')
                 
-                for room in location:
-                    rooms = Room_type.objects.filter(location_id = room['roomLocation_id'])
-                    serializer = Types_list_serializer(rooms, many=True)
-                    data = serializer.data
+                # for room in location:
+                rooms = Room_type.objects.filter(location_id__in = location)
+                print(rooms)
+                serializer = Types_list_serializer(rooms, many=True)
+                data = serializer.data
                 return success_response("success", data)
                 
 
